@@ -12,6 +12,7 @@ class User(AbstractBaseUser, PermissionsMixin):
     is_active = models.BooleanField(default=True)
     is_lawyer = models.BooleanField(default=False)
     is_admin = models.BooleanField(default=False)
+    password = models.CharField(null=True, blank=True, max_length=100) # For Admins only
     objects = UserManager()
 
     # personal info
@@ -23,7 +24,7 @@ class User(AbstractBaseUser, PermissionsMixin):
 
 
     USERNAME_FIELD = "phone_num"
-    REQUIRED_FIELDS = ["email", "national_code", "first_name", "last_name"]
+    REQUIRED_FIELDS = ["national_code", "first_name", "last_name"]
 
     def __str__(self):
         return f"{self.first_name} {self.last_name}"
@@ -56,11 +57,6 @@ class BaseProfile(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
-    # Social Media
-    linkedin_url = models.URLField(blank=True, null=True)
-    instagram_url = models.URLField(blank=True, null=True)
-    telegram_url = models.URLField(blank=True, null=True)
-
     class Meta:
         abstract = True
 
@@ -73,7 +69,7 @@ class LawyerProfile(BaseProfile):
     picture = models.ImageField(upload_to="pfps/", blank=True, null=True,
     validators=[FileExtensionValidator(allowed_extensions=['jpg', 'jpeg', 'png'])])
     verified = models.BooleanField(default=False)
-    license_number = models.CharField(max_length=50, blank=True, null=True, unique=True)
+    license_number = models.CharField(max_length=5, blank=True, null=True, unique=True)
     availability_note = models.TextField(blank=True, null=True)
 
     def __str__(self):

@@ -29,11 +29,9 @@ class LawyerBasePrice(models.Model):
 class Ticket(models.Model):
     client = models.ForeignKey(User, on_delete=models.CASCADE, related_name="client_tickets", limit_choices_to={'is_lawyer': False})
     lawyer = models.ForeignKey(User, on_delete=models.CASCADE, related_name="lawyer_tickets", limit_choices_to={'is_lawyer': True})
-    field = models.ForeignKey(FieldCategory, on_delete=models.SET_NULL, null=True)
     status = models.CharField(max_length=20, choices=TicketStatusChoices, default="open")
 
     accepted_by_client = models.BooleanField(default=False)
-    accepted_by_lawyer = models.BooleanField(default=False)
 
     created_at = models.DateTimeField(auto_now_add=True)
     expires_at = models.DateTimeField()
@@ -64,21 +62,18 @@ class TicketAttachment(models.Model):
 
 class Contract(models.Model):
     # Table connections
-    ticket = models.OneToOneField(Ticket, on_delete=models.CASCADE, related_name="contract")
     client = models.ForeignKey(User, on_delete=models.CASCADE, related_name="client_contracts", limit_choices_to={'is_lawyer': False})
     lawyer = models.ForeignKey(User, on_delete=models.CASCADE, related_name="lawyer_contracts", limit_choices_to={'is_lawyer': True})
 
     # Contract specific fields
-    title = models.CharField(max_length=200)
-    description = models.TextField()
+    details = models.TextField()
     price = models.PositiveIntegerField()
     deadline = models.DateField()
-    contract_file = models.FileField(upload_to="contracts/", null=True, blank=True)
 
     # Status
     status = models.CharField(max_length=20, choices=ContractStatusChoices, default="Pending")
-    client_signed = models.BooleanField(default=True)  # auto true because client submits
-    lawyer_signed = models.BooleanField(default=False)
+    client_signed = models.BooleanField(default=False)
+    lawyer_signed = models.BooleanField(default=True) # auto true because lawyer submits
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

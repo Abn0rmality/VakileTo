@@ -6,7 +6,7 @@ from .models import User, LawyerProfile, ClientProfile
 @receiver(post_save, sender=User)
 def create_profile(sender, instance, created, **kwargs):
     if created:
-        if instance.is_lawyer:
+        if instance.is_lawyer is True:
             LawyerProfile.objects.create(user=instance)
-        else:
+        elif instance.is_lawyer is False:
             ClientProfile.objects.create(user=instance)

@@ -1,7 +1,6 @@
 from django import forms
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
-from django.contrib.auth.forms import ReadOnlyPasswordHashField
 from django.contrib.auth.models import Group
 from django.core.exceptions import ValidationError
 
@@ -9,30 +8,21 @@ from .models import User, State, City, LawyerProfile, ClientProfile
 
 
 class UserCreationForm(forms.ModelForm):
-    password1 = forms.CharField(label="Password", widget=forms.PasswordInput())
-    password2 = forms.CharField(label="Repeat password", widget=forms.PasswordInput())
-
     class Meta:
         model = User
         fields = ("email", "phone_num", "first_name", "last_name", "national_code", "is_admin" , "is_lawyer")
 
-    def clean_password2(self):
-        cd = self.cleaned_data
-        if cd['password1'] and cd['password2'] and cd['password1'] != cd['password2']:
-            raise ValidationError('passwords dont match')
-        return cd['password2']
 
-    def save(self, commit=True):
-        user = super().save(commit=False)
-        user.set_password(self.cleaned_data["password1"])
-        if commit:
-            user.save()
-
-        return user
+    # def save(self, commit=True):
+    #     user = super().save(commit=False)
+    #     user.set_password(self.cleaned_data["password1"])
+    #     if commit:
+    #         user.save()
+    #
+    #     return user
 
 
 class UserChangeForm(forms.ModelForm):
-    password = ReadOnlyPasswordHashField(help_text="you can change password from <a href=\"../password/\"> here </a>")
 
     class Meta:
         model = User
@@ -43,19 +33,18 @@ class UserAdmin(BaseUserAdmin):
     form = UserChangeForm
     add_form = UserCreationForm
     search_fields = ("email", "first_name", "last_name", "national_code")
-    list_display = ("email", "phone_num", "is_admin")
+    list_display = ("last_name", "phone_num", "is_admin", "is_lawyer")
     list_filter = ("is_admin",)
     ordering = ("first_name",)
     readonly_fields = ("last_login",)
     fieldsets = (
         ("Main",
-         {"fields": ("email", "phone_num", "first_name", "last_name", "national_code", "birth_date", "password")}),
+         {"fields": ("email", "phone_num", "first_name", "last_name", "national_code", "birth_date")}),
         ("Permissions", {"fields": ("is_admin", "is_lawyer", "is_active", "last_login", "groups", "user_permissions",
                                     "is_superuser")}),
     )
     add_fieldsets = (
-        (None, {"fields": ("phone_num", "email", "first_name", "last_name", "birth_date", "national_code", "password1",
-                           "password2")}),
+        (None, {"fields": ("phone_num", "email", "first_name", "last_name", "birth_date", "national_code")}),
     )
     filter_horizontal = ("groups", "user_permissions")
 
@@ -99,9 +88,7 @@ class LawyerProfileAdmin(admin.ModelAdmin):
         (None, {
             "fields": ("user", "city", "verified", "license_number", "years_of_experience", "average_rating", "picture")
         }),
-        ("Socials & Bio", {
-            "fields": ("bio", "availability_note", "linkedin_url", "instagram_url", "telegram_url")
-        }),
+
         ("Timestamps", {
             "fields": ("created_at", "updated_at")
         }),
@@ -118,9 +105,7 @@ class ClientProfileAdmin(admin.ModelAdmin):
         (None, {
             "fields": ("user", "city")
         }),
-        ("Socials & Bio", {
-            "fields": ("bio", "linkedin_url", "instagram_url", "telegram_url")
-        }),
+
         ("Timestamps", {
             "fields": ("created_at", "updated_at")
         }),

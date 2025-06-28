@@ -27,8 +27,8 @@ class TicketAttachmentInline(admin.TabularInline):
 
 @admin.register(Ticket)
 class TicketAdmin(admin.ModelAdmin):
-    list_display = ("id", "client", "lawyer", "field", "status", "accepted_by_client", "accepted_by_lawyer", "created_at", "expires_at")
-    list_filter = ("status", "accepted_by_client", "accepted_by_lawyer", "field")
+    list_display = ("id", "client", "lawyer", "status", "accepted_by_client", "created_at", "expires_at")
+    list_filter = ("status", "accepted_by_client")
     search_fields = ("client__first_name", "lawyer__first_name", "field__name")
     inlines = [TicketAttachmentInline]
     readonly_fields = ("created_at",)
@@ -36,9 +36,9 @@ class TicketAdmin(admin.ModelAdmin):
 
 @admin.register(Contract)
 class ContractAdmin(admin.ModelAdmin):
-    list_display = ("id", "title", "client", "lawyer", "status", "price", "deadline", "client_signed", "lawyer_signed", "created_at")
+    list_display = ("id", "details", "client", "lawyer", "status", "price", "deadline", "client_signed", "lawyer_signed", "created_at")
     list_filter = ("status", "client_signed", "lawyer_signed")
-    search_fields = ("client__first_name", "lawyer__first_name", "title")
+    search_fields = ("client__first_name", "lawyer__first_name")
     readonly_fields = ("created_at", "updated_at")
 
 

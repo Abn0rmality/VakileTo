@@ -1,6 +1,32 @@
-import React from "react";
+import React, { useState } from "react";
+
+const EXPERTISE_OPTIONS = [
+  "کیفری",
+  "حقوقی",
+  "خانواده",
+  "املاک",
+  "قراردادها",
+  "مالیاتی",
+  "کار و کارگر",
+  "ملکی",
+  "ثبت شرکت",
+];
 
 export default function LawyerPanel() {
+  const [expertises, setExpertises] = useState([]);
+  const [expertiseDropdown, setExpertiseDropdown] = useState(false);
+
+  const handleAddExpertise = (ex) => {
+    if (!expertises.includes(ex)) {
+      setExpertises([...expertises, ex]);
+    }
+    setExpertiseDropdown(false);
+  };
+
+  const handleRemoveExpertise = (ex) => {
+    setExpertises(expertises.filter((item) => item !== ex));
+  };
+
   return (
     <div className="bg-white min-h-screen p-2 md:p-4 rounded-lg md:m-4" dir="rtl">
       <div className="flex flex-col gap-0">
@@ -187,6 +213,58 @@ export default function LawyerPanel() {
                     <option value="مشهد">مشهد</option>
                     <option value="شیراز">شیراز</option>
                   </select>
+                </div>
+                {/* Expertise Field */}
+                <div className="col-span-2">
+                  <label className="block mb-1 font-semibold text-gray-700">تخصص</label>
+                  <div className="relative">
+                    <button
+                      type="button"
+                      onClick={() => setExpertiseDropdown((p) => !p)}
+                      className="w-full bg-gray-50 border border-gray-200 rounded-lg py-3 px-4 text-sm text-gray-700 flex items-center justify-between focus:outline-none"
+                    >
+                      <span>برای انتخاب تخصص کلیک کنید...</span>
+                      <svg className="w-4 h-4 text-gray-400 ml-2" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                        <path d="M19 9l-7 7-7-7" />
+                      </svg>
+                    </button>
+                    {expertiseDropdown && (
+                      <div className="absolute z-20 w-full mt-2 bg-white border border-gray-200 rounded-lg shadow-lg max-h-60 overflow-y-auto">
+                        {EXPERTISE_OPTIONS.filter(ex => !expertises.includes(ex)).map((ex, i) => (
+                          <div
+                            key={ex}
+                            onClick={() => handleAddExpertise(ex)}
+                            className="cursor-pointer px-4 py-2 hover:bg-blue-50 text-gray-700 text-sm"
+                          >
+                            {ex}
+                          </div>
+                        ))}
+                        {EXPERTISE_OPTIONS.filter(ex => !expertises.includes(ex)).length === 0 && (
+                          <div className="px-4 py-2 text-gray-400 text-sm text-center">همه تخصص‌ها انتخاب شده‌اند</div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                  <div className="flex flex-wrap gap-2 mt-3">
+                    {expertises.map(ex => (
+                      <div
+                        key={ex}
+                        className="flex items-center bg-blue-50 text-blue-600 px-3 py-1 rounded-full text-sm font-medium border border-blue-200"
+                      >
+                        <span>{ex}</span>
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveExpertise(ex)}
+                          className="ml-1 text-blue-400 hover:text-red-400"
+                        >
+                          <svg className="w-4 h-4" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2">
+                            <line x1="6" y1="6" x2="14" y2="14" />
+                            <line x1="14" y1="6" x2="6" y2="14" />
+                          </svg>
+                        </button>
+                      </div>
+                    ))}
+                  </div>
                 </div>
               </div>
               <button className="mt-8 bg-[#2563EB] text-white rounded-lg w-full py-3 text-lg font-semibold transition hover:bg-blue-600 active:scale-95 duration-100">

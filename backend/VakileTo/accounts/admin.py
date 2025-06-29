@@ -4,7 +4,7 @@ from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 from django.contrib.auth.models import Group
 from django.core.exceptions import ValidationError
 
-from .models import User, State, City, LawyerProfile, ClientProfile
+from .models import User, State, City, LawyerProfile, ClientProfile, FieldCategory
 
 
 class UserCreationForm(forms.ModelForm):
@@ -84,11 +84,23 @@ class LawyerProfileAdmin(admin.ModelAdmin):
         "city__name",
     )
     readonly_fields = ("average_rating", "created_at", "updated_at")
+
+    filter_horizontal = ("fields",)  # <-- Enables multiple selection UI
+
     fieldsets = (
         (None, {
-            "fields": ("user", "city", "verified", "license_number", "years_of_experience", "average_rating", "picture")
+            "fields": (
+                "user",
+                "city",
+                "fields",  # <-- Added here
+                "verified",
+                "license_number",
+                "years_of_experience",
+                "average_rating",
+                "bio",
+                "picture"
+            )
         }),
-
         ("Timestamps", {
             "fields": ("created_at", "updated_at")
         }),
@@ -103,10 +115,18 @@ class ClientProfileAdmin(admin.ModelAdmin):
     readonly_fields = ("created_at", "updated_at")
     fieldsets = (
         (None, {
-            "fields": ("user", "city")
+            "fields": ("user", "city", "bio")
         }),
 
         ("Timestamps", {
             "fields": ("created_at", "updated_at")
         }),
     )
+
+
+@admin.register(FieldCategory)
+class FieldCategoryAdmin(admin.ModelAdmin):
+    list_display = ("name", "description")
+    search_fields = ("name",)
+
+

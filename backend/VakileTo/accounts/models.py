@@ -5,9 +5,11 @@ from .managers import UserManager
 from utils import GenderChoices
 
 
+
+
 class User(AbstractBaseUser, PermissionsMixin):
     # auth info
-    email = models.EmailField(max_length=255, unique=True)
+    email = models.EmailField(max_length=255, unique=True, null=True, blank=True)
     phone_num = models.CharField(max_length=11, unique=True)
     is_active = models.BooleanField(default=True)
     is_lawyer = models.BooleanField(default=False)
@@ -32,6 +34,16 @@ class User(AbstractBaseUser, PermissionsMixin):
     @property
     def is_staff(self):
         return self.is_admin
+
+
+
+class FieldCategory(models.Model):
+    name = models.CharField(max_length=100, unique=True)
+    description = models.TextField(blank=True, null=True)
+
+    def __str__(self):
+        return self.name
+
 
 
 class State(models.Model):
@@ -63,6 +75,7 @@ class BaseProfile(models.Model):
 
 class LawyerProfile(BaseProfile):
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="lawyer_profile")
+    fields = models.ManyToManyField(FieldCategory, related_name="lawyers", null=True, blank=True)
     years_of_experience = models.PositiveIntegerField(blank=True, null=True)
     city = models.ForeignKey(City, on_delete=models.SET_NULL, null=True, related_name="lawyers")
     average_rating = models.FloatField(default=1)

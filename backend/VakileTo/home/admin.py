@@ -1,19 +1,5 @@
 from django.contrib import admin
-from .models import FieldCategory, LawyerBasePrice, Ticket, TicketAttachment, Contract, Rating, Article
-
-
-@admin.register(FieldCategory)
-class FieldCategoryAdmin(admin.ModelAdmin):
-    list_display = ("name", "description")
-    search_fields = ("name",)
-
-
-
-@admin.register(LawyerBasePrice)
-class LawyerBasePriceAdmin(admin.ModelAdmin):
-    list_display = ("lawyer", "field", "min_price")
-    list_filter = ("field",)
-    search_fields = ("lawyer__first_name", "lawyer__last_name", "field__name")
+from .models import Ticket, TicketAttachment, Contract, Rating, Article
 
 
 

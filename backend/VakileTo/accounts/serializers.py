@@ -1,6 +1,7 @@
 from rest_framework import serializers
 import re
-from .models import User
+from .models import User, City, LawyerProfile, ClientProfile, FieldCategory
+
 
 class UserRegisterSerializer(serializers.ModelSerializer):
 
@@ -19,3 +20,92 @@ class UserRegisterSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError("National code format is invalid.")
         return value
 
+
+class LawyerProfileSerializer(serializers.ModelSerializer):
+    # Direct user fields
+    email = serializers.EmailField(source="user.email", required=False)
+    phone_num = serializers.CharField(source="user.phone_num", required=False)
+    first_name = serializers.CharField(source="user.first_name", required=False)
+    last_name = serializers.CharField(source="user.last_name", required=False)
+    gender = serializers.CharField(source="user.gender", required=False)
+    birth_date = serializers.DateField(source="user.birth_date", required=False)
+    national_code = serializers.CharField(source="user.national_code", required=False, read_only=True)
+
+    # FieldCategory (many-to-many)
+    fields = serializers.PrimaryKeyRelatedField(
+        queryset=FieldCategory.objects.all(),
+        many=True,
+        required=False
+    )
+
+    class Meta:
+        model = LawyerProfile
+        fields = [
+            "id", "email", "phone_num", "first_name", "last_name", "gender", "birth_date", "national_code",
+            "years_of_experience", "city", "average_rating",
+            "picture", "verified", "license_number", "availability_note", "bio", "created_at",
+            "fields",  # Include this
+        ]
+        read_only_fields = ["average_rating", "verified", "created_at"]
+
+    def update(self, instance, validated_data):
+        user_data = validated_data.pop("user", {})
+        for attr, value in user_data.items():
+            setattr(instance.user, attr, value)
+        instance.user.save()
+
+        # Handle many-to-many fields manually
+        fields_data = validated_data.pop("fields", None)
+        if fields_data is not None:
+            instance.fields.set(fields_data)
+
+        return super().update(instance, validated_data)
+
+
+
+class ClientProfileSerializer(serializers.ModelSerializer):
+    # Flattened user fields
+    email = serializers.EmailField(source="user.email", required=False)
+    phone_num = serializers.CharField(source="user.phone_num", required=False, read_only=True)
+    first_name = serializers.CharField(source="user.first_name", required=False)
+    last_name = serializers.CharField(source="user.last_name", required=False)
+    gender = serializers.CharField(source="user.gender", required=False)
+    birth_date = serializers.DateField(source="user.birth_date", required=False)
+    national_code = serializers.CharField(source="user.national_code", required=False, read_only=True)
+
+    class Meta:
+        model = ClientProfile
+        fields = [
+            "id", "email", "phone_num", "first_name", "last_name", "gender", "birth_date", "national_code",
+            "city", "bio", "created_at"
+        ]
+        read_only_fields = ["created_at",]
+
+    def update(self, instance, validated_data):
+        user_data = validated_data.pop("user", {})
+        for attr, value in user_data.items():
+            setattr(instance.user, attr, value)
+        instance.user.save()
+        return super().update(instance, validated_data)
+
+
+
+
+
+class LawyerPublicSerializer(serializers.ModelSerializer):
+    first_name = serializers.CharField(source="user.first_name")
+    last_name = serializers.CharField(source="user.last_name")
+    city = serializers.StringRelatedField()  # or city.name if you want to customize
+    gender = serializers.CharField(source="user.gender")
+    fields = serializers.SlugRelatedField(
+        many=True,
+        read_only=True,
+        slug_field='name'  # assuming FieldCategory has a 'title' field
+    )
+
+    class Meta:
+        model = LawyerProfile
+        fields = [
+            "id", "first_name", "last_name", "fields", "city",
+            "license_number", "picture", "years_of_experience", "average_rating", "verified", "gender"
+        ]

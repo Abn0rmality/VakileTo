@@ -5,25 +5,6 @@ from django.utils import timezone
 from utils import TicketStatusChoices, ContractStatusChoices
 
 
-class FieldCategory(models.Model):
-    name = models.CharField(max_length=100, unique=True)
-    description = models.TextField(blank=True, null=True)
-
-    def __str__(self):
-        return self.name
-
-
-class LawyerBasePrice(models.Model):
-    lawyer = models.ForeignKey(User, on_delete=models.CASCADE, limit_choices_to={'is_lawyer': True})
-    field = models.ForeignKey(FieldCategory, on_delete=models.CASCADE)
-    min_price = models.PositiveIntegerField()
-
-    class Meta:
-        unique_together = ("lawyer", "field")
-
-    def __str__(self):
-        return f"{self.lawyer} - {self.field.name} - {self.min_price}"
-
 
 
 class Ticket(models.Model):

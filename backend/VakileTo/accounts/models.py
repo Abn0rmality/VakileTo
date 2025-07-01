@@ -1,8 +1,8 @@
 from django.db import models
 from django.contrib.auth.models import AbstractBaseUser, PermissionsMixin
-from django.core.validators import ValidationError, FileExtensionValidator
+from django.core.validators import FileExtensionValidator
 from .managers import UserManager
-from utils import GenderChoices
+from utils.helpers import GenderChoices
 
 
 
@@ -86,7 +86,7 @@ class LawyerProfile(BaseProfile):
     availability_note = models.TextField(blank=True, null=True)
 
     def __str__(self):
-        return f"LawyerProfile: {self.user}"
+        return f"LawyerProfile: {self.user.first_name} {self.user.last_name}"
 
 
 
@@ -94,6 +94,7 @@ class ClientProfile(BaseProfile):
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="client_profile")
     city = models.ForeignKey(City, on_delete=models.SET_NULL, null=True, related_name="clients")
 
-
+    def __str__(self):
+        return f"ClientProfile: {self.user.first_name} {self.user.last_name}"
 
 

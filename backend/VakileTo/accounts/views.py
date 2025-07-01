@@ -1,14 +1,12 @@
 from rest_framework.views import Response, APIView
-from rest_framework.generics import RetrieveUpdateDestroyAPIView, RetrieveAPIView, ListAPIView
+from rest_framework.generics import RetrieveUpdateAPIView, RetrieveAPIView, ListAPIView
 from rest_framework.permissions import IsAuthenticated
-from rest_framework.exceptions import PermissionDenied
-from permissions import HasOTPData, IsNotAuthenticated
+from utils.permissions import HasOTPData, IsNotAuthenticated
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework import status
 from .serializers import UserRegisterSerializer, ClientProfileSerializer, LawyerProfileSerializer, LawyerPublicSerializer
-from utils import setup_otp_code
-from accounts.models import User, LawyerProfile, ClientProfile
-
+from utils.helpers import setup_otp_code
+from accounts.models import User, LawyerProfile
 
 
 class UserRegisterView(APIView):
@@ -104,10 +102,10 @@ class LawyerProfileListView(ListAPIView):
 class LawyerProfileDetailView(RetrieveAPIView):
     queryset = LawyerProfile.objects.all()
     serializer_class = LawyerPublicSerializer
-    lookup_field = "id"  # or 'pk' or 'license_number' depending on your URL
+    lookup_field = "id"
 
 
-class MyProfileView(RetrieveUpdateDestroyAPIView):
+class MyProfileView(RetrieveUpdateAPIView):
     """
     View to retrieve & update the currently authenticated user's own profile.
     """
@@ -124,9 +122,6 @@ class MyProfileView(RetrieveUpdateDestroyAPIView):
         user = self.request.user
         return LawyerProfileSerializer if user.is_lawyer else ClientProfileSerializer
 
-    def destroy(self, request, *args, **kwargs):
-        profile = self.get_object()
-        user = profile.user
-        profile.delete()
-        user.delete()
-        return Response({"detail": "User and profile deleted."}, status=status.HTTP_204_NO_CONTENT)
+
+
+

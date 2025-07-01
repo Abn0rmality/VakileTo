@@ -1,6 +1,6 @@
 import random
 
-GenderChoices = (('MALE', 'MALE'), ('FEMALE', 'FEMALE'))
+GenderChoices = (('MALE', 'MALE'), ('FEMALE', 'FEMALE'), ('PREFER NOT TO SAY','PREFER NOT TO SAY' ))
 TicketStatusChoices = ( ("open", "Open"), ("closed", "Closed"), ("expired", "Expired"), ("agreement", "Agreement") )
 ContractStatusChoices = ( ("pending", "Pending"), ("active", "Active"), ("completed", "Completed"), ("terminated", "Terminated") )
 

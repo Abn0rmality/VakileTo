@@ -2,7 +2,7 @@ from django.db import models
 from accounts.models import User
 from django.core.exceptions import ValidationError
 from django.utils import timezone
-from utils import TicketStatusChoices, ContractStatusChoices
+from utils.helpers import TicketStatusChoices, ContractStatusChoices
 from accounts.models import LawyerProfile, ClientProfile
 from datetime import timedelta
 

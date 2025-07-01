@@ -1,8 +1,8 @@
 from django.db import models
 from django.contrib.auth.models import AbstractBaseUser, PermissionsMixin
-from django.core.validators import ValidationError, FileExtensionValidator
+from django.core.validators import FileExtensionValidator
 from .managers import UserManager
-from utils import GenderChoices
+from utils.helpers import GenderChoices
 
 
 

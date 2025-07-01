@@ -49,8 +49,16 @@ class CanCreateTicketPermission(BasePermission):
         if Ticket.objects.filter(client=client, lawyer=lawyer, status="open").exists():
             raise ValidationError("You already have an active ticket with this lawyer.")
 
-        # Store for view access (optional)
         request.lawyer_profile = lawyer
         request.client_profile = client
 
         return True
+
+
+class IsTicketParticipant(BasePermission):
+    def has_permission(self, request, view):
+        return True  # Let `has_object_permission` handle the real check
+
+    def has_object_permission(self, request, view, obj):
+        user_profile = getattr(request.user, "client_profile", None) or getattr(request.user, "lawyer_profile", None)
+        return user_profile == obj.client or user_profile == obj.lawyer

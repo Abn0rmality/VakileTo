@@ -1,6 +1,7 @@
 from rest_framework import serializers
 import re
 from .models import User, City, LawyerProfile, ClientProfile, FieldCategory
+from utils.helpers import GenderChoices
 
 
 class UserRegisterSerializer(serializers.ModelSerializer):
@@ -39,7 +40,7 @@ class LawyerProfileSerializer(serializers.ModelSerializer):
     phone_num = serializers.CharField(source="user.phone_num", required=False)
     first_name = serializers.CharField(source="user.first_name", required=False)
     last_name = serializers.CharField(source="user.last_name", required=False)
-    gender = serializers.CharField(source="user.gender", required=False)
+    gender = serializers.ChoiceField(source="user.gender", choices=GenderChoices, required=False)
     birth_date = serializers.DateField(source="user.birth_date", required=False)
     national_code = serializers.CharField(source="user.national_code", required=False, read_only=True)
 
@@ -84,15 +85,16 @@ class ClientProfileSerializer(serializers.ModelSerializer):
     phone_num = serializers.CharField(source="user.phone_num", required=False, read_only=True)
     first_name = serializers.CharField(source="user.first_name", required=False)
     last_name = serializers.CharField(source="user.last_name", required=False)
-    gender = serializers.CharField(source="user.gender", required=False)
+    gender = serializers.ChoiceField(source="user.gender", choices=GenderChoices, required=False)
     birth_date = serializers.DateField(source="user.birth_date", required=False)
     national_code = serializers.CharField(source="user.national_code", required=False, read_only=True)
+    city_read_only = CitySerializer(source="city", read_only=True)
 
     class Meta:
         model = ClientProfile
         fields = [
             "id", "email", "phone_num", "first_name", "last_name", "gender", "birth_date", "national_code",
-            "city", "bio", "created_at"
+            "city", "city_read_only", "bio", "created_at"
         ]
         read_only_fields = ["created_at",]
 
@@ -111,13 +113,15 @@ class LawyerPublicSerializer(serializers.ModelSerializer):
     user_id = serializers.IntegerField(source="user.id")
     first_name = serializers.CharField(source="user.first_name")
     last_name = serializers.CharField(source="user.last_name")
-    city = serializers.StringRelatedField()  # or city.name if you want to customize
-    gender = serializers.CharField(source="user.gender")
+    city = serializers.StringRelatedField()
+    gender = serializers.ChoiceField(source="user.gender", choices=GenderChoices, required=False)
     fields = serializers.SlugRelatedField(
         many=True,
         read_only=True,
         slug_field='name'
     )
+
+
 
     class Meta:
         model = LawyerProfile

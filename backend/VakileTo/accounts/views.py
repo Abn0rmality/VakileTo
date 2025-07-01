@@ -1,15 +1,12 @@
 from rest_framework.views import Response, APIView
 from rest_framework.generics import RetrieveUpdateAPIView, RetrieveAPIView, ListAPIView
 from rest_framework.permissions import IsAuthenticated
-from rest_framework.exceptions import PermissionDenied
-from permissions import HasOTPData, IsNotAuthenticated
+from utils.permissions import HasOTPData, IsNotAuthenticated
 from rest_framework_simplejwt.tokens import RefreshToken
-from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken, OutstandingToken
 from rest_framework import status
 from .serializers import UserRegisterSerializer, ClientProfileSerializer, LawyerProfileSerializer, LawyerPublicSerializer
-from utils import setup_otp_code
-from accounts.models import User, LawyerProfile, ClientProfile
-from django.utils.timezone import now
+from utils.helpers import setup_otp_code
+from accounts.models import User, LawyerProfile
 
 
 class UserRegisterView(APIView):

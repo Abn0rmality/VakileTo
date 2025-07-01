@@ -13,8 +13,8 @@ class TicketAttachmentInline(admin.TabularInline):
 
 @admin.register(Ticket)
 class TicketAdmin(admin.ModelAdmin):
-    list_display = ("id", "client", "lawyer", "status", "accepted_by_client", "created_at", "expires_at")
-    list_filter = ("status", "accepted_by_client")
+    list_display = ("id", "client", "lawyer", "status", "accepted_by_lawyer", "created_at", "expires_at")
+    list_filter = ("status", "accepted_by_lawyer")
     search_fields = ("client__first_name", "lawyer__first_name", "field__name")
     inlines = [TicketAttachmentInline]
     readonly_fields = ("created_at",)

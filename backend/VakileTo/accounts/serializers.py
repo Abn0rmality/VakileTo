@@ -21,6 +21,18 @@ class UserRegisterSerializer(serializers.ModelSerializer):
         return value
 
 
+class CitySerializer(serializers.ModelSerializer):
+    class Meta:
+        model = City
+        fields = ("id", "name")
+
+class FieldCategorySerializer(serializers.ModelSerializer):
+    class Meta:
+        model = FieldCategory
+        fields = ("id", "name", "description")
+
+
+
 class LawyerProfileSerializer(serializers.ModelSerializer):
     # Direct user fields
     email = serializers.EmailField(source="user.email", required=False)
@@ -38,13 +50,16 @@ class LawyerProfileSerializer(serializers.ModelSerializer):
         required=False
     )
 
+    city_read_only = CitySerializer(source="city", read_only=True)
+    fields_read_only = FieldCategorySerializer(source="fields", read_only=True, many=True)
+
     class Meta:
         model = LawyerProfile
         fields = [
             "id", "email", "phone_num", "first_name", "last_name", "gender", "birth_date", "national_code",
-            "years_of_experience", "city", "average_rating",
+            "years_of_experience", "city", "city_read_only", "average_rating",
             "picture", "verified", "license_number", "availability_note", "bio", "created_at",
-            "fields",  # Include this
+            "fields", "fields_read_only"  # Include this
         ]
         read_only_fields = ["average_rating", "verified", "created_at"]
 
@@ -93,6 +108,7 @@ class ClientProfileSerializer(serializers.ModelSerializer):
 
 
 class LawyerPublicSerializer(serializers.ModelSerializer):
+    user_id = serializers.IntegerField(source="user.id")
     first_name = serializers.CharField(source="user.first_name")
     last_name = serializers.CharField(source="user.last_name")
     city = serializers.StringRelatedField()  # or city.name if you want to customize
@@ -100,12 +116,12 @@ class LawyerPublicSerializer(serializers.ModelSerializer):
     fields = serializers.SlugRelatedField(
         many=True,
         read_only=True,
-        slug_field='name'  # assuming FieldCategory has a 'title' field
+        slug_field='name'
     )
 
     class Meta:
         model = LawyerProfile
         fields = [
-            "id", "first_name", "last_name", "fields", "city",
+            "id", "user_id", "first_name", "last_name", "fields", "city",
             "license_number", "picture", "years_of_experience", "average_rating", "verified", "gender"
         ]

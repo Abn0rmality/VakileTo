@@ -1,4 +1,8 @@
 from rest_framework.permissions import BasePermission, SAFE_METHODS
+from rest_framework.exceptions import ValidationError
+from django.shortcuts import get_object_or_404
+from home.models import Ticket
+from accounts.models import LawyerProfile
 
 
 class IsNotAuthenticated(BasePermission):
@@ -19,3 +23,34 @@ class HasOTPData(BasePermission):
                 request.session.get("phone_num")
             )
         )
+
+
+
+class CanCreateTicketPermission(BasePermission):
+    message = "You are not allowed to create a ticket."
+
+    def has_permission(self, request, view):
+        if request.user.is_lawyer:
+            self.message = "Lawyers cannot create tickets."
+            return False
+
+        lawyer_id = request.data.get("id")
+        if not lawyer_id:
+            raise ValidationError({"id": "This field is required."})
+
+        try:
+            client = request.user.client_profile
+        except:
+            raise ValidationError("Client profile not found.")
+
+        lawyer = get_object_or_404(LawyerProfile, id=lawyer_id)
+
+        # Check for existing open ticket
+        if Ticket.objects.filter(client=client, lawyer=lawyer, status="open").exists():
+            raise ValidationError("You already have an active ticket with this lawyer.")
+
+        # Store for view access (optional)
+        request.lawyer_profile = lawyer
+        request.client_profile = client
+
+        return True

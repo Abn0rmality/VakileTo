@@ -2,6 +2,8 @@ import redis
 import json
 from django.utils.timezone import now
 import pytz
+from utils.helpers import get_until_time
+from home.models import TicketAttachment
 
 
 # --- Redis Connection (Singleton Style) ---
@@ -42,6 +44,34 @@ class RedisTicketMessenger:
         key = cls.get_key(ticket_id)
         return redis_client.llen(key)
 
+    @classmethod
+    def get_results(cls, ticket):
+        messages = cls.get_messages(ticket.id)
+        attachments = TicketAttachment.objects.filter(ticket=ticket)
+        attachment_list = [
+            {
+                "file": attachment.file.url,
+                "is_lawyer": attachment.sender.is_lawyer
+            }
+            for attachment in attachments
+        ]
+        results = {"message_count": redis_messenger.count_messages(ticket.id), "valid_until": get_until_time(ticket),
+                   "attachments":attachment_list, "messages": messages}
+        return results
+
+    @classmethod
+    def get_attachment_count(cls, ticket_id):
+        return TicketAttachment.objects.filter(ticket_id=ticket_id).count()
+
+    @classmethod
+    def check_attachment_limit(cls, ticket_id, limit=3):
+        count = cls.get_attachment_count(ticket_id)
+        if count >= limit:
+            raise ValueError("You can only upload up to 3 attachments per ticket.")
+
+    @classmethod
+    def delete_ticket_data(cls, ticket_id):
+        redis_client.delete(cls.get_key(ticket_id))
 
 
 redis_messenger = RedisTicketMessenger()

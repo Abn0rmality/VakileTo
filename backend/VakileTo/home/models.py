@@ -1,6 +1,7 @@
 from django.db import models
 from accounts.models import User
 from django.core.exceptions import ValidationError
+from django.core.validators import FileExtensionValidator
 from django.utils import timezone
 from utils.helpers import TicketStatusChoices, ContractStatusChoices
 from accounts.models import LawyerProfile, ClientProfile
@@ -37,7 +38,10 @@ class Ticket(models.Model):
 class TicketAttachment(models.Model):
     ticket = models.ForeignKey(Ticket, on_delete=models.CASCADE, related_name="attachments")
     sender = models.ForeignKey(User, on_delete=models.CASCADE)
-    file = models.FileField(upload_to="ticket_attachments/")
+    file = models.FileField(upload_to="ticket_attachments/", validators=[
+            FileExtensionValidator(
+                allowed_extensions=["jpg", "jpeg", "png", "pdf", "doc", "docx"]
+            )])
     uploaded_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):

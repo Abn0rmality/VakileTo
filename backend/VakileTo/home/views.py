@@ -1,14 +1,14 @@
 from rest_framework.views import APIView
 from rest_framework.response import Response
-from rest_framework.generics import CreateAPIView
-from .models import Ticket
+from rest_framework.generics import CreateAPIView, ListAPIView
+from .models import Ticket, TicketAttachment
 from .serializers import TicketSerializer
 from rest_framework.permissions import IsAuthenticated
 from rest_framework import status
 from utils.permissions import CanCreateTicketPermission, IsTicketParticipant
 from django.shortcuts import get_object_or_404
 from utils.redis_messaging import redis_messenger
-from utils.helpers import get_until_time
+from django.db import models
 
 
 
@@ -28,6 +28,26 @@ class TicketCreateView(CreateAPIView):
 
 
 
+
+class MyTicketsView(ListAPIView):
+    serializer_class = TicketSerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        user = self.request.user
+        client_profile = getattr(user, "client_profile", None)
+        lawyer_profile = getattr(user, "lawyer_profile", None)
+
+        if client_profile:
+            return Ticket.objects.filter(client=client_profile)
+
+        if lawyer_profile:
+            return Ticket.objects.filter(lawyer=lawyer_profile)
+
+        return Ticket.objects.none()
+
+
+
 class TicketMessageView(APIView):
     permission_classes = [IsAuthenticated, IsTicketParticipant]
 
@@ -38,14 +58,29 @@ class TicketMessageView(APIView):
 
     def get(self, request, ticket_id):
         ticket = self.get_object(ticket_id)
-        messages = redis_messenger.get_messages(ticket_id)
-        results = {"message_count": redis_messenger.count_messages(ticket_id), "valid_until": get_until_time(ticket), "messages": messages}
+        results = redis_messenger.get_results(ticket)
         return Response(results)
 
     def post(self, request, ticket_id):
         ticket = self.get_object(ticket_id)
         text = request.data.get("text")
-        if not text:
-            return Response({"detail": "Message text is required."}, status=status.HTTP_400_BAD_REQUEST)
-        redis_messenger.add_message(ticket_id, request, text)
+        file = request.FILES.get("file")
+        if not text and not file:
+            return Response({"detail": "Message text or file is required."}, status=status.HTTP_400_BAD_REQUEST)
+        if file:
+            try:
+                redis_messenger.check_attachment_limit(ticket_id)
+                TicketAttachment.objects.create(ticket=ticket, sender=request.user, file=file)
+            except ValueError as e:
+                return Response({"detail": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+        if text:
+            redis_messenger.add_message(ticket_id, request, text)
         return Response({"detail": "Message sent."}, status=status.HTTP_201_CREATED)
+
+    def delete(self, request, ticket_id):
+        ticket = self.get_object(ticket_id)
+        if getattr(request.user, "lawyer_profile", None) != ticket.lawyer:
+            return Response({"detail": "Only the lawyer can delete this ticket."}, status=status.HTTP_403_FORBIDDEN)
+        redis_messenger.delete_ticket_data(ticket_id)
+        ticket.delete()
+        return Response({"detail": "Ticket and related data deleted."}, status=status.HTTP_204_NO_CONTENT)

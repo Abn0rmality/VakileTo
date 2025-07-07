@@ -27,7 +27,6 @@ defusedxml==0.7.1
 dj-database-url==2.3.0
 Django==5.1.6
 django-celery-beat==2.7.0
-django-ckeditor-5==0.2.16
 django-crispy-forms==2.3
 django-iranian-cities==2.0.0
 django-jalali==7.3.0

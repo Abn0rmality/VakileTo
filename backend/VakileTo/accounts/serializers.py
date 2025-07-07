@@ -1,6 +1,6 @@
 from rest_framework import serializers
 import re
-from .models import User, City, LawyerProfile, ClientProfile, FieldCategory
+from .models import User, City, LawyerProfile, ClientProfile, FieldCategory, Rating
 from utils.helpers import GenderChoices
 
 
@@ -12,7 +12,7 @@ class UserRegisterSerializer(serializers.ModelSerializer):
 
     def validate_phone_num(self, value):
         regex = "(0|\+98)?([ ]|-|[()]){0,2}9[1|2|3|4]([ ]|-|[()]){0,2}(?:[0-9]([ ]|-|[()]){0,2}){8}"
-        if not re.match(regex, value):
+        if not re.match(regex, value) or len(value) != 11:
             raise serializers.ValidationError("Please enter a valid phone number")
         return value
 
@@ -27,10 +27,12 @@ class CitySerializer(serializers.ModelSerializer):
         model = City
         fields = ("id", "name")
 
+
 class FieldCategorySerializer(serializers.ModelSerializer):
     class Meta:
         model = FieldCategory
         fields = ("id", "name", "description")
+
 
 
 
@@ -120,8 +122,6 @@ class LawyerPublicSerializer(serializers.ModelSerializer):
         read_only=True,
         slug_field='name'
     )
-
-
 
     class Meta:
         model = LawyerProfile

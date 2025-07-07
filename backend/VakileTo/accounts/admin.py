@@ -2,9 +2,7 @@ from django import forms
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 from django.contrib.auth.models import Group
-from django.core.exceptions import ValidationError
-
-from .models import User, State, City, LawyerProfile, ClientProfile, FieldCategory
+from .models import User, State, City, LawyerProfile, ClientProfile, FieldCategory, Rating
 
 
 class UserCreationForm(forms.ModelForm):
@@ -128,5 +126,14 @@ class ClientProfileAdmin(admin.ModelAdmin):
 class FieldCategoryAdmin(admin.ModelAdmin):
     list_display = ("name", "description")
     search_fields = ("name",)
+
+
+
+@admin.register(Rating)
+class RatingAdmin(admin.ModelAdmin):
+    list_display = ("client", "lawyer", "score", "created_at")
+    list_filter = ("score",)
+    search_fields = ("client__first_name", "lawyer__first_name", "review")
+    readonly_fields = ("created_at",)
 
 

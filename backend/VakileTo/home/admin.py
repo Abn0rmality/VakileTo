@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import Ticket, TicketAttachment, Contract, Rating, Article
+from .models import Ticket, TicketAttachment, Contract, Article, Notifications
 
 
 
@@ -28,12 +28,6 @@ class ContractAdmin(admin.ModelAdmin):
     readonly_fields = ("created_at", "updated_at")
 
 
-@admin.register(Rating)
-class RatingAdmin(admin.ModelAdmin):
-    list_display = ("contract", "client", "lawyer", "score", "created_at")
-    list_filter = ("score",)
-    search_fields = ("client__first_name", "lawyer__first_name", "review")
-    readonly_fields = ("created_at",)
 
 
 @admin.register(Article)
@@ -41,3 +35,11 @@ class ArticleAdmin(admin.ModelAdmin):
     list_display = ("title", "author", "created_at", "updated_at")
     search_fields = ("title", "body", "author__first_name")
     readonly_fields = ("created_at", "updated_at")
+
+
+
+@admin.register(Notifications)
+class NotificationAdmin(admin.ModelAdmin):
+    list_display = ('user', 'desc', 'created')
+    search_fields = ('user__phone_num', 'desc')
+    list_filter = ('created',)

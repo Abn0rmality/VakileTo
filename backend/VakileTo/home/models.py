@@ -74,22 +74,6 @@ class Contract(models.Model):
 
 
 
-class Rating(models.Model):
-    contract = models.OneToOneField(Contract, on_delete=models.CASCADE, related_name="rating")
-    client = models.ForeignKey(User, on_delete=models.CASCADE, limit_choices_to={'is_lawyer': False}, related_name="given_ratings")
-    lawyer = models.ForeignKey(User, on_delete=models.CASCADE, limit_choices_to={'is_lawyer': True}, related_name="received_ratings")
-    score = models.IntegerField()
-    review = models.TextField(blank=True)
-    created_at = models.DateTimeField(auto_now_add=True)
-
-    def clean(self):
-        if not (1 <= self.score <= 5):
-            raise ValidationError("Rating must be between 1 and 5.")
-
-    def __str__(self):
-        return f"{self.client} → {self.lawyer} ({self.score})"
-
-
 
 class Article(models.Model):
     author = models.ForeignKey(User, on_delete=models.CASCADE, limit_choices_to={'is_admin': True})
@@ -101,3 +85,9 @@ class Article(models.Model):
     def __str__(self):
         return self.title
 
+
+
+class Notifications(models.Model):
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="notifications")
+    desc = models.TextField(max_length=200)
+    created = models.DateTimeField(auto_now=True)

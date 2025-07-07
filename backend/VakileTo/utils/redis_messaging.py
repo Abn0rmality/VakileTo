@@ -63,6 +63,18 @@ class RedisTicketMessenger:
     def get_attachment_count(cls, ticket_id):
         return TicketAttachment.objects.filter(ticket_id=ticket_id).count()
 
+
+    @classmethod
+    def is_first_message_by_lawyer(cls, ticket_id, user):
+        if not user.is_lawyer:
+            return False
+        messages = cls.get_messages(ticket_id)
+        for message in messages[:-1]:
+            if message.get("is_the_lawyer"):
+                return False
+        return True
+
+
     @classmethod
     def check_attachment_limit(cls, ticket_id, limit=3):
         count = cls.get_attachment_count(ticket_id)

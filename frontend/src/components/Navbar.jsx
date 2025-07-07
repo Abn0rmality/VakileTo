@@ -1,68 +1,77 @@
-import { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import React from "react";
+import { Link } from "react-router-dom";
+import { motion } from "framer-motion";
+import { useUser } from "./UserContext";
 
-export default function Navbar() {
-    // فرض: اطلاعات کاربر بعد از لاگین از بک‌اند یا localStorage گرفته می‌شود
-    const [user, setUser] = useState(null);
+const Navbar = () => {
+    const { isLoggedIn, userFullName } = useUser();
 
-    useEffect(() => {
-        // TODO: اینجا باید اطلاعات کاربر را از بک‌اند یا localStorage بگیری
-        // مثال فرضی:
-        // const userData = JSON.parse(localStorage.getItem('user'));
-        // setUser(userData);
-    }, []);
+    // لینک‌های منو
+    const menuLinks = [
+        { label: "لیست وکلا", href: "/lawyers" },
+        { label: "مشاوره آنلاین", href: "/consultation" },
+        { label: "دفاتر وکلا", href: "/offices" },
+        { label: "مجله وکالت", href: "/magazine" },
+        { label: "ارتباط با ما", href: "/contact" },
+    ];
 
     return (
-        <header
-            className="w-auto bg-[#3976db] rounded-xl flex flex-row-reverse items-center justify-between px-6 py-3 mt-6"
-            style={{ boxSizing: 'border-box', marginLeft: 30, marginRight: 30 }}
+        <nav
+            className="mt-6 ml-6 mr-6 rounded-xl px-8 py-3 flex items-center justify-between shadow-md"
+            style={{ backgroundColor: '#346ED1' }}
+            dir="rtl"
         >
-            {/* سمت راست: عنوان */}
-            <div className="flex items-center justify-end flex-shrink-0">
-                <span className="text-white text-2xl font-bold mr-2 ml-2" style={{ letterSpacing: '0.5px' }}>وکیلِ تو</span>
+            {/* لوگو */}
+            <div className="text-white text-xl font-bold ml-4 select-none">وکیلِ تو</div>
+
+            {/* لینک‌های منو */}
+            <div
+                className="flex-1 flex justify-center"
+                style={{ transform: "translateX(15px)" }}
+            >
+                {menuLinks.map((link) => (
+                    <motion.div
+                        key={link.label}
+                        whileHover={{ scale: 1.11 }}
+                        style={{ display: "inline-block" }}
+                    >
+                        <Link
+                            to={link.href}
+                            className="text-white mx-4 text-sm font-medium transition-all duration-150"
+                        >
+                            {link.label}
+                        </Link>
+                    </motion.div>
+                ))}
             </div>
-            {/* وسط: منو */}
-            <nav className="flex-1 flex items-center justify-center">
-                <ul className="flex gap-8" style={{ marginRight: 15, direction: 'rtl' }}>
-                    <li>
-                        <Link to="/lawyersListPage" className="text-white font-medium hover:underline">
-                            لیست وکلا
-                        </Link>
-                    </li>
-                    <li>
-                        <Link to="/offices" className="text-white font-medium hover:underline">
-                            دفاتر وکلا
-                        </Link>
-                    </li>
-                    <li>
-                        <Link to="/magazine" className="text-white font-medium hover:underline">
-                            مجله وکالت
-                        </Link>
-                    </li>
-                    <li>
-                        <Link to="/contact" className="text-white font-medium hover:underline">
-                            ارتباط با ما
-                        </Link>
-                    </li>
-                </ul>
-            </nav>
-            {/* سمت چپ: دکمه‌ها */}
-            <div className="flex items-center justify-start flex-shrink-0 gap-2">
-                {user ? (
-                    <button className="bg-transparent border border-white text-white px-4 py-1 rounded-md font-medium cursor-pointer">
-                        {user.firstName} {user.lastName}
+
+            {/* دکمه‌های ورود/ثبت‌نام یا نام کاربر */}
+            <div className="flex items-center gap-2 mr-4">
+                {isLoggedIn ? (
+                    <button
+                        className="bg-transparent text-white border border-white rounded-md px-4 py-1 text-sm font-semibold transition-all duration-150"
+                    >
+                        {userFullName}
                     </button>
                 ) : (
                     <>
-                        <Link to="/register">
-                            <button className="bg-transparent border border-white text-white px-4 py-1 rounded-md font-medium cursor-pointer">ثبت نام کاربر</button>
+                        <Link
+                            to="/register"
+                            className="border border-white text-white rounded-md px-4 py-1 text-sm font-semibold hover:bg-blue-700 transition-all duration-150"
+                        >
+                            ثبت نام کاربر
                         </Link>
-                        <Link to="/login">
-                            <button className="bg-transparent border border-white text-white px-4 py-1 rounded-md font-medium cursor-pointer">ورود کاربر</button>
+                        <Link
+                            to="/login"
+                            className="border border-white text-white rounded-md px-4 py-1 text-sm font-semibold hover:bg-blue-700 transition-all duration-150"
+                        >
+                            ورود کاربر
                         </Link>
                     </>
                 )}
             </div>
-        </header>
+        </nav>
     );
-}
+};
+
+export default Navbar;

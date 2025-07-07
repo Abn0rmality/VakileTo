@@ -1,13 +1,13 @@
 import "./index.css";
 import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
-import RegisterPage from "./pages/RegisterPage";
-import LoginPage from "./pages/LoginPage";
-import LawyerListPage from "./pages/LawyersListPage";
-import LawyerPanelPage from "./pages/LawyerPanelPage";
-import ClientPanelPage from "./pages/ClientPanelPage";
 import HomePage from "./pages/HomePage";
+import LawyersListPage from "./pages/LawyersListPage";
+import LawyerProfilePage from "./pages/LawyerProfilePage";
 import Navbar from "./components/Navbar";
 import Footer from "./components/Footer";
+import { UserProvider } from "./components/UserContext";
+import RegisterPage from "./pages/RegisterPage";
+import OtpConfirmPage from "./pages/OtpConfirmPage";
 
 function AppLayout() {
   const location = useLocation();
@@ -18,11 +18,10 @@ function AppLayout() {
       {!hideHeaderFooter && <Navbar />}
       <Routes>
         <Route path="/" element={<HomePage />} />
+        <Route path="/lawyers" element={<LawyersListPage />} />
+        <Route path="/lawyer/:id" element={<LawyerProfilePage />} />
         <Route path="/register" element={<RegisterPage />} />
-        <Route path="/login" element={<LoginPage />} />
-        <Route path="/lawyersListPage" element={<LawyerListPage />} />
-        <Route path="/clientPanelPage" element={<ClientPanelPage />} />
-        <Route path="/lawyerPanelPage" element={<LawyerPanelPage />} />
+        <Route path="/otp-confirm" element={<OtpConfirmPage />} />
       </Routes>
       {!hideHeaderFooter && <Footer />}
     </>
@@ -32,7 +31,9 @@ function AppLayout() {
 function App() {
   return (
     <BrowserRouter>
-      <AppLayout />
+      <UserProvider>
+        <AppLayout />
+      </UserProvider>
     </BrowserRouter>
   );
 }

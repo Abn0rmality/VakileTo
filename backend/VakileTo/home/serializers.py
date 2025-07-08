@@ -15,8 +15,8 @@ class ArticleSerializer(serializers.ModelSerializer):
 class TicketSerializer(serializers.ModelSerializer):
     class Meta:
         model = Ticket
-        fields = ["id", "client", "lawyer", "status", "accepted_by_lawyer", "created_at", "expires_at"]
-        read_only_fields = ["id", "created_at", "accepted_by_lawyer", "status", "expires_at"]
+        fields = ["id", "client", "lawyer", "status", "phase", "accepted_by_lawyer", "created_at", "expires_at"]
+        read_only_fields = ["id", "created_at", "accepted_by_lawyer", "status", "phase", "expires_at"]
 
 
 class TicketListSerializer(serializers.ModelSerializer):
@@ -24,8 +24,8 @@ class TicketListSerializer(serializers.ModelSerializer):
     lawyer = serializers.StringRelatedField()
     class Meta:
         model = Ticket
-        fields = ["id", "client", "lawyer", "status", "accepted_by_lawyer", "created_at", "expires_at"]
-        read_only_fields = ["id", "created_at", "accepted_by_lawyer", "status", "expires_at"]
+        fields = ["id", "client", "lawyer", "status", "phase", "accepted_by_lawyer", "created_at", "expires_at"]
+        read_only_fields = ["id", "created_at", "accepted_by_lawyer", "status", "phase", "expires_at"]
 
 
 

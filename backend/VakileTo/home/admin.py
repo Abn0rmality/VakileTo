@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import Ticket, TicketAttachment, Contract, Article, Notifications
+from .models import Ticket, TicketAttachment, Article, Notifications
 
 
 
@@ -18,14 +18,6 @@ class TicketAdmin(admin.ModelAdmin):
     search_fields = ("client__first_name", "lawyer__first_name", "field__name")
     inlines = [TicketAttachmentInline]
     readonly_fields = ("created_at",)
-
-
-@admin.register(Contract)
-class ContractAdmin(admin.ModelAdmin):
-    list_display = ("id", "details", "client", "lawyer", "status", "price", "deadline", "client_signed", "lawyer_signed", "created_at")
-    list_filter = ("status", "client_signed", "lawyer_signed")
-    search_fields = ("client__first_name", "lawyer__first_name")
-    readonly_fields = ("created_at", "updated_at")
 
 
 

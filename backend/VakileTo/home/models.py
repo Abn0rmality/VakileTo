@@ -3,7 +3,7 @@ from accounts.models import User
 from django.core.exceptions import ValidationError
 from django.core.validators import FileExtensionValidator
 from django.utils import timezone
-from utils.helpers import TicketStatusChoices, ContractStatusChoices
+from utils.helpers import TicketStatusChoices, PHASE_CHOICES
 from accounts.models import LawyerProfile, ClientProfile
 from datetime import timedelta
 
@@ -12,8 +12,11 @@ class Ticket(models.Model):
     client = models.ForeignKey(ClientProfile, on_delete=models.CASCADE, related_name="client_tickets")
     lawyer = models.ForeignKey(LawyerProfile, on_delete=models.CASCADE, related_name="lawyer_tickets")
     status = models.CharField(max_length=20, choices=TicketStatusChoices, default="open")
-
+    phase = models.CharField(choices=PHASE_CHOICES, default="FREE_CHAT", max_length=20)
     accepted_by_lawyer = models.BooleanField(default=False)
+
+    paid_for_advice = models.BooleanField(default=False)
+    paid_for_document = models.BooleanField(default=False)
 
     created_at = models.DateTimeField(auto_now_add=True)
     expires_at = models.DateTimeField()
@@ -46,32 +49,6 @@ class TicketAttachment(models.Model):
 
     def __str__(self):
         return f"{self.sender} → Ticket #{self.ticket.id}"
-
-
-
-class Contract(models.Model):
-    # Table connections
-    client = models.ForeignKey(ClientProfile, on_delete=models.CASCADE, related_name="client_contracts")
-    lawyer = models.ForeignKey(LawyerProfile, on_delete=models.CASCADE, related_name="lawyer_contracts")
-
-    # Contract specific fields
-    details = models.TextField()
-    price = models.PositiveIntegerField()
-    deadline = models.DateField()
-
-    # Status
-    status = models.CharField(max_length=20, choices=ContractStatusChoices, default="Pending")
-    client_signed = models.BooleanField(default=False)
-    lawyer_signed = models.BooleanField(default=True) # auto true because lawyer submits
-    created_at = models.DateTimeField(auto_now_add=True)
-    updated_at = models.DateTimeField(auto_now=True)
-
-    def is_active(self):
-        return self.client_signed and self.lawyer_signed
-
-    def __str__(self):
-        return f"Contract #{self.id}({self.status}): {self.client} ↔ {self.lawyer}"
-
 
 
 

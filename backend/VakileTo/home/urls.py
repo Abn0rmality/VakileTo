@@ -9,6 +9,8 @@ urlpatterns = [
 
     path('tickets/create/', views.TicketCreateView.as_view()),
     path('tickets/<int:ticket_id>/messages/', views.TicketMessageView.as_view()),
+    path("tickets/<int:ticket_id>/advance-phase/", views.AdvanceTicketPhaseView.as_view()),
+    path("tickets/<int:ticket_id>/update-status/", views.UpdateTicketStatusView.as_view()),
     path('tickets/my-tickets/', views.MyTicketsView.as_view()),
 
     path('lists/cities/', views.StateCityGroupedView.as_view()),

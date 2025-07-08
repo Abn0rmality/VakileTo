@@ -75,7 +75,7 @@ class BaseProfile(models.Model):
 
 class LawyerProfile(BaseProfile):
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="lawyer_profile")
-    fields = models.ManyToManyField(FieldCategory, related_name="lawyers", null=True, blank=True)
+    fields = models.ManyToManyField(FieldCategory, related_name="lawyers", blank=True)
     years_of_experience = models.PositiveIntegerField(blank=True, null=True)
     city = models.ForeignKey(City, on_delete=models.SET_NULL, null=True, related_name="lawyers")
     average_rating = models.FloatField(default=1)

@@ -6,15 +6,17 @@ from utils.helpers import get_until_time
 from home.models import TicketAttachment
 
 
-# --- Redis Connection (Singleton Style) ---
 redis_client = redis.StrictRedis(host='localhost', port=6379, db=0, decode_responses=True)
 
 
-# --- Ticket Message Manager ---
 class RedisTicketMessenger:
     @staticmethod
     def get_key(ticket_id):
         return f"ticket:{ticket_id}:messages"
+
+    @staticmethod
+    def get_notify_key(ticket_id):
+        return f"ticket:{ticket_id}:lawyer_notified"
 
     @classmethod
     def add_message(cls, ticket_id, request, content):
@@ -41,8 +43,7 @@ class RedisTicketMessenger:
 
     @classmethod
     def count_messages(cls, ticket_id):
-        key = cls.get_key(ticket_id)
-        return redis_client.llen(key)
+        return redis_client.llen(cls.get_key(ticket_id))
 
     @classmethod
     def get_results(cls, ticket):
@@ -55,35 +56,48 @@ class RedisTicketMessenger:
             }
             for attachment in attachments
         ]
-        results = {"message_count": redis_messenger.count_messages(ticket.id), "valid_until": get_until_time(ticket),
-                   "attachments":attachment_list, "messages": messages}
-        return results
+        return {
+            "message_count": cls.count_messages(ticket.id),
+            "valid_until": get_until_time(ticket),
+            "status": ticket.status,
+            "phase": ticket.phase,
+            "attachments": attachment_list,
+            "messages": messages
+        }
 
     @classmethod
     def get_attachment_count(cls, ticket_id):
         return TicketAttachment.objects.filter(ticket_id=ticket_id).count()
 
-
-    @classmethod
-    def is_first_message_by_lawyer(cls, ticket_id, user):
-        if not user.is_lawyer:
-            return False
-        messages = cls.get_messages(ticket_id)
-        for message in messages[:-1]:
-            if message.get("is_the_lawyer"):
-                return False
-        return True
-
-
     @classmethod
     def check_attachment_limit(cls, ticket_id, limit=3):
-        count = cls.get_attachment_count(ticket_id)
-        if count >= limit:
+        if cls.get_attachment_count(ticket_id) >= limit:
             raise ValueError("You can only upload up to 3 attachments per ticket.")
 
     @classmethod
     def delete_ticket_data(cls, ticket_id):
         redis_client.delete(cls.get_key(ticket_id))
+        redis_client.delete(cls.get_notify_key(ticket_id))
+
+    @classmethod
+    def is_first_lawyer_reply(cls, ticket_id, user):
+        if not user.is_lawyer:
+            return False
+        messages = cls.get_messages(ticket_id)
+        return all(not msg.get("is_the_lawyer") for msg in messages[:-1])
+
+    @classmethod
+    def has_lawyer_notified(cls, ticket_id):
+        return redis_client.exists(cls.get_notify_key(ticket_id))
+
+    @classmethod
+    def mark_lawyer_notified(cls, ticket_id):
+        redis_client.set(cls.get_notify_key(ticket_id), "1")  # Permanent
+
+    @classmethod
+    def has_user_sent_message(cls, ticket_id, user_id):
+        messages = cls.get_messages(ticket_id)
+        return any(msg["sender_id"] == user_id for msg in messages)
 
 
 redis_messenger = RedisTicketMessenger()

@@ -110,6 +110,7 @@ class OtpConfirmView(APIView):
                         status=status.HTTP_400_BAD_REQUEST)
 
 
+
 class LawyerProfileListView(ListAPIView):
     """
     LawyerProfileListView lists all public lawyer profiles with search & filter options.
@@ -147,6 +148,7 @@ class LawyerProfileListView(ListAPIView):
         return queryset.distinct()
 
 
+
 class LawyerProfileDetailView(RetrieveAPIView):
     """
     LawyerProfileDetailView returns the public details of a specific lawyer.
@@ -156,6 +158,7 @@ class LawyerProfileDetailView(RetrieveAPIView):
     queryset = LawyerProfile.objects.all()
     serializer_class = LawyerPublicSerializer
     lookup_field = "id"
+
 
 
 class MyProfileView(RetrieveUpdateAPIView):

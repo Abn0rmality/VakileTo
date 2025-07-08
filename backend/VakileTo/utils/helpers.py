@@ -1,14 +1,15 @@
 import random
-import json
-from datetime import timezone
 from django.utils.timezone import now
 
 
 
 GenderChoices = (('MALE', 'MALE'), ('FEMALE', 'FEMALE'))
 TicketStatusChoices = ( ("open", "Open"), ("closed", "Closed"), ("expired", "Expired"), ("agreement", "Agreement") )
-ContractStatusChoices = ( ("pending", "Pending"), ("active", "Active"), ("completed", "Completed"), ("terminated", "Terminated") )
-
+PHASE_CHOICES = [
+    ("FREE_CHAT", "Free Chat"),
+    ("LEGAL_ADVICE", "Legal Advice"),
+    ("DOCUMENT_REVIEW", "Document Review"),
+]
 
 
 def setup_otp_code(request):

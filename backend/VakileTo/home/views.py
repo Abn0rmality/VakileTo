@@ -9,6 +9,7 @@ from .models import Ticket, TicketAttachment, Article
 from rest_framework.permissions import IsAuthenticated
 from rest_framework import status
 from utils.permissions import CanCreateTicketPermission, IsTicketParticipant
+from utils.helpers import TicketStatusChoices
 from django.shortcuts import get_object_or_404
 from utils.redis_messaging import redis_messenger
 from django.core.cache import cache
@@ -34,11 +35,10 @@ class TicketCreateView(CreateAPIView):
 
 class ArticleListView(ListAPIView):
     """
-    Returns a list of all articles. Only accessible to admin users.
+    Returns a list of all articles.
     """
     queryset = Article.objects.all()
     serializer_class = ArticleSerializer
-    permission_classes = [IsAdminUser]
 
 
 
@@ -71,7 +71,6 @@ class MyTicketsView(ListAPIView):
         return Ticket.objects.none()
 
 
-
 class TicketMessageView(APIView):
     permission_classes = [IsAuthenticated, IsTicketParticipant]
 
@@ -88,31 +87,110 @@ class TicketMessageView(APIView):
     def post(self, request, ticket_id):
         ticket = self.get_object(ticket_id)
         if not ticket.is_active():
-            return Response({"detail": "This ticket has been expired."}, status=status.HTTP_410_GONE)
+            return Response({"detail": "This ticket has expired."}, status=status.HTTP_410_GONE)
+
         text = request.data.get("text")
         file = request.FILES.get("file")
+
         if not text and not file:
             return Response({"detail": "Message text or file is required."}, status=status.HTTP_400_BAD_REQUEST)
-        if file:
-            try:
-                redis_messenger.check_attachment_limit(ticket_id)
-                TicketAttachment.objects.create(ticket=ticket, sender=request.user, file=file)
-            except ValueError as e:
-                return Response({"detail": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+
+        user = request.user
+        phase = ticket.phase
+
+        # Phase: FREE_CHAT
+        if phase == "FREE_CHAT":
+            if redis_messenger.has_user_sent_message(ticket.id, user.id):
+                return Response({"detail": "You have already sent a message in this ticket."}, status=status.HTTP_403_FORBIDDEN)
+            if file:
+                return Response({"detail": "File uploads are not allowed in this phase."}, status=status.HTTP_403_FORBIDDEN)
+
+        # Phase: LEGAL_ADVICE
+        elif phase == "LEGAL_ADVICE":
+            if file:
+                return Response({"detail": "File uploads are not allowed in this phase."}, status=status.HTTP_403_FORBIDDEN)
+
+        # Phase: DOCUMENT_REVIEW
+        elif phase == "DOCUMENT_REVIEW":
+            if file:
+                if not user.is_lawyer:
+                    try:
+                        redis_messenger.check_attachment_limit(ticket_id)
+                        TicketAttachment.objects.create(ticket=ticket, sender=user, file=file)
+                    except ValueError as e:
+                        return Response({"detail": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+                else:
+                    return Response({"detail": "Only the client can upload files in this phase."}, status=status.HTTP_403_FORBIDDEN)
+
+        # Handle Text Message
         if text:
-            notify_client_if_first_lawyer_reply(ticket, request.user)
+            if user.is_lawyer and not redis_messenger.has_lawyer_notified(ticket_id):
+                if redis_messenger.is_first_lawyer_reply(ticket_id, user):
+                    notify_client_if_first_lawyer_reply(ticket, user)
             redis_messenger.add_message(ticket_id, request, text)
 
-        return Response({"detail": "Message sent."}, status=status.HTTP_201_CREATED)
+        return Response({"detail": "Message sent successfully."}, status=status.HTTP_201_CREATED)
 
     def delete(self, request, ticket_id):
         ticket = self.get_object(ticket_id)
         if getattr(request.user, "lawyer_profile", None) != ticket.lawyer:
             return Response({"detail": "Only the lawyer can delete this ticket."}, status=status.HTTP_403_FORBIDDEN)
+
         redis_messenger.delete_ticket_data(ticket_id)
         ticket.delete()
-        return Response({"detail": "Ticket and related data deleted."}, status=status.HTTP_204_NO_CONTENT)
+        return Response({"detail": "Ticket and related data have been deleted."}, status=status.HTTP_204_NO_CONTENT)
 
+
+
+class AdvanceTicketPhaseView(APIView):
+    """
+    AdvanceTicketPhaseView lets the lawyer move the ticket to the next logical phase.
+    Only allowed if the client has completed required payment (mocked for now).
+    """
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, ticket_id):
+        ticket = get_object_or_404(Ticket, id=ticket_id)
+
+        if getattr(request.user, "lawyer_profile", None) != ticket.lawyer:
+            return Response({"detail": "Only the assigned lawyer can advance the ticket phase."}, status=403)
+
+        if ticket.phase == "FREE_CHAT":
+            if not ticket.paid_for_advice:
+                return Response({"detail": "Client has not paid for legal advice yet."}, status=403)
+            ticket.phase = "LEGAL_ADVICE"
+
+        elif ticket.phase == "LEGAL_ADVICE":
+            if not ticket.paid_for_document:
+                return Response({"detail": "Client has not paid for document review yet."}, status=403)
+            ticket.phase = "DOCUMENT_REVIEW"
+
+        else:
+            return Response({"detail": "Ticket is already at the final phase."}, status=400)
+
+        ticket.save()
+        return Response({"detail": f"Ticket phase advanced to {ticket.phase}."})
+
+
+
+class UpdateTicketStatusView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, ticket_id):
+        ticket = get_object_or_404(Ticket, id=ticket_id)
+
+        if getattr(request.user, "lawyer_profile", None) != ticket.lawyer:
+            return Response({"detail": "Only the assigned lawyer can change the ticket status."}, status=403)
+
+        new_status = request.data.get("status")
+        valid_statuses = dict(TicketStatusChoices).keys()
+
+        if new_status not in valid_statuses:
+            return Response({"detail": "Invalid status."}, status=400)
+
+        ticket.status = new_status
+        ticket.save()
+        return Response({"detail": f"Ticket status updated to {ticket.status}."})
 
 
 

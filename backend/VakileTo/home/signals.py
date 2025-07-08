@@ -27,9 +27,9 @@ def notify_lawyer_on_ticket_creation(sender, instance, created, **kwargs):
 
 
 def notify_client_if_first_lawyer_reply(ticket, user):
-    if redis_messenger.is_first_message_by_lawyer(ticket.id, user):
-        check_notif_limit(ticket.client.user)
-        Notifications.objects.create(
-            user=ticket.client.user,
-            desc="وکیل پاسخ اولیه خود را به تیکت شما ارسال کرده است."
+    check_notif_limit(ticket.client.user)
+    redis_messenger.mark_lawyer_notified(ticket.id)
+    Notifications.objects.create(
+        user=ticket.client.user,
+        desc="وکیل پاسخ اولیه خود را به تیکت شما ارسال کرده است."
         )

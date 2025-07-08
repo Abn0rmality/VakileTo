@@ -1,1 +1,123 @@
 @import "tailwindcss";
+
+@font-face {
+    font-family: 'YekanBakh';
+    src: url('./assets/Fonts/YekanBakh-Regular.ttf') format('truetype');
+    font-weight: 400;
+    font-style: normal;
+}
+
+@font-face {
+    font-family: 'YekanBakh';
+    src: url('./assets/Fonts/YekanBakh-Bold.ttf') format('truetype');
+    font-weight: 700;
+    font-style: normal;
+}
+
+@font-face {
+    font-family: 'YekanBakh';
+    src: url('./assets/Fonts/YekanBakh-Light.ttf') format('truetype');
+    font-weight: 300;
+    font-style: normal;
+}
+
+@font-face {
+    font-family: 'YekanBakh';
+    src: url('./assets/Fonts/YekanBakh-Black.ttf') format('truetype');
+    font-weight: 900;
+    font-style: normal;
+}
+
+@font-face {
+    font-family: 'YekanBakh';
+    src: url('./assets/Fonts/YekanBakh-ExtraBold.ttf') format('truetype');
+    font-weight: 800;
+    font-style: normal;
+}
+
+@font-face {
+    font-family: 'YekanBakh';
+    src: url('./assets/Fonts/YekanBakh-ExtraBlack.ttf') format('truetype');
+    font-weight: 950;
+    font-style: normal;
+}
+
+@font-face {
+    font-family: 'YekanBakh';
+    src: url('./assets/Fonts/YekanBakh-SemiBold.ttf') format('truetype');
+    font-weight: 600;
+    font-style: normal;
+}
+
+@font-face {
+    font-family: 'YekanBakh';
+    src: url('./assets/Fonts/YekanBakh-Thin.ttf') format('truetype');
+    font-weight: 100;
+    font-style: normal;
+}
+
+body {
+    font-family: 'YekanBakh', sans-serif;
+}
+
+/* کلاس‌های کمکی برای وزن‌های مختلف */
+.font-thin {
+    font-family: 'YekanBakh', sans-serif;
+    font-weight: 100;
+}
+
+.font-light {
+    font-family: 'YekanBakh', sans-serif;
+    font-weight: 300;
+}
+
+.font-normal {
+    font-family: 'YekanBakh', sans-serif;
+    font-weight: 400;
+}
+
+.font-semibold {
+    font-family: 'YekanBakh', sans-serif;
+    font-weight: 600;
+}
+
+.font-bold {
+    font-family: 'YekanBakh', sans-serif;
+    font-weight: 700;
+}
+
+.font-extrabold {
+    font-family: 'YekanBakh', sans-serif;
+    font-weight: 800;
+}
+
+.font-black {
+    font-family: 'YekanBakh', sans-serif;
+    font-weight: 900;
+}
+
+.font-extrablack {
+    font-family: 'YekanBakh', sans-serif;
+    font-weight: 950;
+}
+
+/* رنگ‌های پیشنهادی برای متن‌ها */
+.text-title {
+    color: #222;
+}
+
+.text-subtitle {
+    color: #444;
+}
+
+.text-muted {
+    color: #888;
+}
+
+.text-primary {
+    color: #2563eb;
+}
+
+.text-danger {
+    color: #e11d48;
+}

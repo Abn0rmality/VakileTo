@@ -7,21 +7,8 @@ const LawyersFilterBox = forwardRef(({ specialties = [], provinces = [], onApply
   const [showProvinceMenu, setShowProvinceMenu] = useState(false);
   const [openProvince, setOpenProvince] = useState(null);
 
-  // استفاده از داده‌های پیش‌فرض اگر props خالی باشد
-  const displaySpecialties = specialties.length > 0 ? specialties : [
-    "حقوق خانواده",
-    "حقوق تجارت",
-    "حقوق کیفری",
-    "حقوق مدنی",
-    "حقوق کار",
-    "مالیات",
-  ];
-
-  const displayProvinces = provinces.length > 0 ? provinces : [
-    { id: 1, name: "تهران", cities: ["تهران", "شهریار", "ورامین"] },
-    { id: 2, name: "اصفهان", cities: ["اصفهان", "کاشان", "نجف‌آباد"] },
-    { id: 3, name: "خراسان رضوی", cities: ["مشهد", "نیشابور", "سبزوار"] },
-  ];
+  const displaySpecialties = specialties;
+  const displayProvinces = provinces;
 
   const handleApplyFilters = () => {
     const filters = {
@@ -60,7 +47,7 @@ const LawyersFilterBox = forwardRef(({ specialties = [], provinces = [], onApply
           className="w-full p-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
         >
           <option value="">همه تخصص‌ها</option>
-          {displaySpecialties.map((specialty) => (
+          {displaySpecialties && displaySpecialties.length > 0 && displaySpecialties.map((specialty) => (
             <option key={specialty} value={specialty}>
               {specialty}
             </option>
@@ -83,7 +70,7 @@ const LawyersFilterBox = forwardRef(({ specialties = [], provinces = [], onApply
               ? `${selectedProvinceCity.province} - ${selectedProvinceCity.city}`
               : "انتخاب استان و شهر"}
           </button>
-          {showProvinceMenu && (
+          {showProvinceMenu && displayProvinces && displayProvinces.length > 0 && (
             <div className="absolute z-10 w-full bg-white border border-gray-200 rounded-md mt-1 max-h-60 overflow-y-auto shadow-lg">
               {displayProvinces.map((province) => (
                 <div key={province.id}>

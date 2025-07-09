@@ -30,9 +30,10 @@ export default function ArticleCarousel({ isAdmin = false }) {
             setError(null);
             try {
                 const data = await getArticles();
-                setArticles(data);
+                setArticles(Array.isArray(data) ? data : []);
             } catch (err) {
                 setError('خطا در دریافت مقالات.');
+                setArticles([]);
             } finally {
                 setLoading(false);
             }

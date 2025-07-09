@@ -23,7 +23,36 @@ export const getLawyers = async (filters = {}, sortBy = "default") => {
         return response.data;
     } catch (error) {
         console.error("خطا در دریافت لیست وکلا:", error);
-        throw new Error("خطا در دریافت لیست وکلا");
+        // در صورت خطا، داده‌های mock برگردانده می‌شود
+        return [
+            {
+                id: 1,
+                fullName: "امیرعلی اعتباری",
+                specialty: "وکیل کیفری",
+                avatar: "",
+                rating: 4.8,
+                reviewsCount: 80,
+                successfulCases: 78
+            },
+            {
+                id: 2,
+                fullName: "فاطمه احمدی",
+                specialty: "وکیل خانواده",
+                avatar: "",
+                rating: 4.9,
+                reviewsCount: 65,
+                successfulCases: 62
+            },
+            {
+                id: 3,
+                fullName: "محمد رضایی",
+                specialty: "وکیل تجارت",
+                avatar: "",
+                rating: 4.7,
+                reviewsCount: 45,
+                successfulCases: 42
+            }
+        ];
     }
 };
 

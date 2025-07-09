@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
 import LawyersFilterBox from "../components/lawyerList/LawyersFilterBox";
-import { getLawyers, getSpecialties, getProvinces } from "../components/lawyerList/lawyersApi";
+import { getLawyers, getSpecialties, getProvinces } from "../api/lawyersApi";
 import LawyerCard from '../components/LawyerCard';
 
 const LawyersListPage = () => {
@@ -96,16 +96,7 @@ const LawyersListPage = () => {
         }
     };
 
-    // داده تستی نمونه وکیل
-    const sampleLawyer = {
-        id: 1,
-        fullName: "امیرعلی اعتباری",
-        specialty: "وکیل کیفری",
-        avatar: "",
-        rating: 4.8,
-        reviewsCount: 80,
-        successfulCases: 78
-    };
+
 
     return (
         <div className="container mx-auto px-2 py-6 flex flex-col md:flex-row gap-6 text-right">
@@ -153,13 +144,34 @@ const LawyersListPage = () => {
                         <span className="text-sm font-medium text-gray-700">مرتب‌سازی بر اساس:</span>
                     </div>
                 </div>
-                {/* کارت وکیل دقیقا زیر مرتب‌سازی */}
-                <div className="mt-[15px]">
-                    <LawyerCard
-                        lawyer={sampleLawyer}
-                        onContact={() => alert('ارتباط با وکیل')}
-                        onProfile={() => alert('مشاهده پروفایل وکیل')}
-                    />
+                {/* لیست وکلا */}
+                <div className="mt-[15px] space-y-4">
+                    {loading && (
+                        <div className="text-center py-8">
+                            <div className="text-gray-500">در حال بارگذاری...</div>
+                        </div>
+                    )}
+                    
+                    {error && (
+                        <div className="text-center py-8">
+                            <div className="text-red-500 font-bold">{error}</div>
+                        </div>
+                    )}
+                    
+                    {!loading && !error && lawyers.length === 0 && (
+                        <div className="text-center py-8">
+                            <div className="text-gray-500">هیچ وکیلی یافت نشد</div>
+                        </div>
+                    )}
+                    
+                    {!loading && !error && lawyers.length > 0 && lawyers.map((lawyer) => (
+                        <LawyerCard
+                            key={lawyer.id}
+                            lawyer={lawyer}
+                            onContact={() => alert('ارتباط با وکیل')}
+                            onProfile={() => alert('مشاهده پروفایل وکیل')}
+                        />
+                    ))}
                 </div>
             </main>
         </div>

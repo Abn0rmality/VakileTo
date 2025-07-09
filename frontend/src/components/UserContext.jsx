@@ -6,6 +6,7 @@ const initialUser = {
     isLoggedIn: false,
     userFullName: "",
     token: null,
+    is_lawyer: false,
 };
 
 const UserContext = createContext({
@@ -25,10 +26,10 @@ export const UserProvider = ({ children }) => {
         setAuthLoading(true);
         try {
             const response = await axios.post("/api/auth/login", { username, password });
-            const { token, fullName } = response.data;
+            const { token, fullName, is_lawyer } = response.data;
 
             localStorage.setItem("vakil_token", token);
-            setUser({ isLoggedIn: true, userFullName: fullName, token });
+            setUser({ isLoggedIn: true, userFullName: fullName, token, is_lawyer });
         } catch (error) {
             console.error("Login failed", error);
             alert("ورود ناموفق بود. لطفاً مجدد تلاش کنید.");
@@ -55,8 +56,8 @@ export const UserProvider = ({ children }) => {
                     },
                 });
 
-                const { fullName } = response.data;
-                setUser({ isLoggedIn: true, userFullName: fullName, token });
+                const { fullName, is_lawyer } = response.data;
+                setUser({ isLoggedIn: true, userFullName: fullName, token, is_lawyer });
             } catch (error) {
                 console.error("خطا در بارگذاری کاربر", error);
                 logout();
@@ -64,6 +65,13 @@ export const UserProvider = ({ children }) => {
                 setAuthLoading(false);
             }
         } else {
+            // حالت توسعه: کاربر فیک وکیل
+            setUser({
+                isLoggedIn: true,
+                userFullName: "ماهان مهرداد",
+                token: "fake-token",
+                is_lawyer: true,
+            });
             setAuthLoading(false);
         }
     };

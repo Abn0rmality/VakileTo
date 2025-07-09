@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import WarningBox from "../components/LawyerProfile/WarningBox";
 import LawyerProfileHeader from "../components/LawyerProfile/LawyerProfileHeader";
-import { getLawyerById } from "../components/lawyerList/lawyersApi";
+import { getLawyerById } from "../api/lawyersApi";
 import AboutLawyerBox from "../components/LawyerProfile/AboutLawyerBox";
 
 export default function LawyerProfilePage() {

@@ -1,15 +1,5 @@
-import axios from "axios";
-
-// تنظیمات پایه axios
-const API_BASE_URL = "http://localhost:3000/api"; // تغییر به آدرس واقعی API
-
-const api = axios.create({
-    baseURL: API_BASE_URL,
-    timeout: 10000,
-    headers: {
-        "Content-Type": "application/json",
-    },
-});
+import { apiClient, API_CONFIG } from '../config/api';
+import { handleApiError } from './handleApiError';
 
 // دریافت لیست وکلا
 export const getLawyers = async (filters = {}, sortBy = "default") => {
@@ -19,86 +9,46 @@ export const getLawyers = async (filters = {}, sortBy = "default") => {
             sort: sortBy,
         };
 
-        const response = await api.get("/lawyers", { params });
+        const response = await apiClient.get(API_CONFIG.ENDPOINTS.LAWYERS.LIST, { params });
         return response.data;
     } catch (error) {
-        console.error("خطا در دریافت لیست وکلا:", error);
-        // در صورت خطا، داده‌های mock برگردانده می‌شود
-        return [
-            {
-                id: 1,
-                fullName: "امیرعلی اعتباری",
-                specialty: "وکیل کیفری",
-                avatar: "",
-                rating: 4.8,
-                reviewsCount: 80,
-                successfulCases: 78
-            },
-            {
-                id: 2,
-                fullName: "فاطمه احمدی",
-                specialty: "وکیل خانواده",
-                avatar: "",
-                rating: 4.9,
-                reviewsCount: 65,
-                successfulCases: 62
-            },
-            {
-                id: 3,
-                fullName: "محمد رضایی",
-                specialty: "وکیل تجارت",
-                avatar: "",
-                rating: 4.7,
-                reviewsCount: 45,
-                successfulCases: 42
-            }
-        ];
+        return handleApiError(error);
     }
 };
 
-// دریافت تخصص‌ها
+// دریافت تخصص‌ها (از lists API)
 export const getSpecialties = async () => {
     try {
-        const response = await api.get("/specialties");
-        return response.data;
+        const response = await apiClient.get(API_CONFIG.ENDPOINTS.LISTS.FIELDS);
+        return Object.keys(response.data);
     } catch (error) {
-        console.error("خطا در دریافت تخصص‌ها:", error);
-        // در صورت خطا، تخصص‌های پیش‌فرض برگردانده می‌شود
-        return [
-            "حقوق خانواده",
-            "حقوق تجارت",
-            "حقوق کیفری",
-            "حقوق مدنی",
-            "حقوق کار",
-            "مالیات",
-        ];
+        return handleApiError(error);
     }
 };
 
-// دریافت استان‌ها و شهرها
+// دریافت استان‌ها و شهرها (از lists API)
 export const getProvinces = async () => {
     try {
-        const response = await api.get("/provinces");
-        return response.data;
+        const response = await apiClient.get(API_CONFIG.ENDPOINTS.LISTS.CITIES);
+        const citiesData = response.data;
+        return Object.keys(citiesData).map((province, index) => ({
+            id: index + 1,
+            name: province,
+            cities: Array.isArray(citiesData[province]) ? citiesData[province] : []
+        }));
     } catch (error) {
-        console.error("خطا در دریافت استان‌ها:", error);
-        // در صورت خطا، استان‌های پیش‌فرض برگردانده می‌شود
-        return [
-            { id: 1, name: "تهران", cities: ["تهران", "شهریار", "ورامین"] },
-            { id: 2, name: "اصفهان", cities: ["اصفهان", "کاشان", "نجف‌آباد"] },
-            { id: 3, name: "خراسان رضوی", cities: ["مشهد", "نیشابور", "سبزوار"] },
-        ];
+        return handleApiError(error);
     }
 };
 
 // دریافت شهرهای یک استان
-export const getCitiesByProvince = async (provinceId) => {
+export const getCitiesByProvince = async (provinceName) => {
     try {
-        const response = await api.get(`/provinces/${provinceId}/cities`);
-        return response.data;
+        const response = await apiClient.get(API_CONFIG.ENDPOINTS.LISTS.CITIES);
+        const citiesData = response.data;
+        return citiesData[provinceName] || [];
     } catch (error) {
-        console.error("خطا در دریافت شهرها:", error);
-        return [];
+        return handleApiError(error);
     }
 };
 
@@ -110,28 +60,21 @@ export const searchLawyers = async (query, filters = {}) => {
             ...filters,
         };
 
-        const response = await api.get("/lawyers/search", { params });
+        const response = await apiClient.get(API_CONFIG.ENDPOINTS.LAWYERS.SEARCH, { params });
         return response.data;
     } catch (error) {
-        console.error("خطا در جستجوی وکلا:", error);
-        throw new Error("خطا در جستجوی وکلا");
+        return handleApiError(error);
     }
 };
 
-// دریافت اطلاعات یک وکیل بر اساس id (mock)
+// دریافت اطلاعات یک وکیل بر اساس id
 export const getLawyerById = async (id) => {
-    // داده تستی
-    return {
-        id,
-        fullName: "امیرعلی شهوانی",
-        specialty: "وکیل کیفری",
-        city: "تهران",
-        avatar: "",
-        isBusy: true,
-        rating: 4.7,
-        reviewsCount: 20,
-        successfulCases: 30,
-    };
+    try {
+        const response = await apiClient.get(API_CONFIG.ENDPOINTS.LAWYERS.DETAIL(id));
+        return response.data;
+    } catch (error) {
+        return handleApiError(error);
+    }
 };
 
-export default api; 
+export default apiClient;

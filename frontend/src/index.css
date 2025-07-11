@@ -2,58 +2,66 @@
 
 @font-face {
     font-family: 'YekanBakh';
-    src: url('./assets/Fonts/YekanBakh-Regular.ttf') format('truetype');
+    src: url('/src/assets/Fonts/YekanBakh-Regular.ttf') format('truetype');
     font-weight: 400;
     font-style: normal;
+    font-display: swap;
 }
 
 @font-face {
     font-family: 'YekanBakh';
-    src: url('./assets/Fonts/YekanBakh-Bold.ttf') format('truetype');
+    src: url('/src/assets/Fonts/YekanBakh-Bold.ttf') format('truetype');
     font-weight: 700;
     font-style: normal;
+    font-display: swap;
 }
 
 @font-face {
     font-family: 'YekanBakh';
-    src: url('./assets/Fonts/YekanBakh-Light.ttf') format('truetype');
+    src: url('/src/assets/Fonts/YekanBakh-Light.ttf') format('truetype');
     font-weight: 300;
     font-style: normal;
+    font-display: swap;
 }
 
 @font-face {
     font-family: 'YekanBakh';
-    src: url('./assets/Fonts/YekanBakh-Black.ttf') format('truetype');
+    src: url('/src/assets/Fonts/YekanBakh-Black.ttf') format('truetype');
     font-weight: 900;
     font-style: normal;
+    font-display: swap;
 }
 
 @font-face {
     font-family: 'YekanBakh';
-    src: url('./assets/Fonts/YekanBakh-ExtraBold.ttf') format('truetype');
+    src: url('/src/assets/Fonts/YekanBakh-ExtraBold.ttf') format('truetype');
     font-weight: 800;
     font-style: normal;
+    font-display: swap;
 }
 
 @font-face {
     font-family: 'YekanBakh';
-    src: url('./assets/Fonts/YekanBakh-ExtraBlack.ttf') format('truetype');
+    src: url('/src/assets/Fonts/YekanBakh-ExtraBlack.ttf') format('truetype');
     font-weight: 950;
     font-style: normal;
+    font-display: swap;
 }
 
 @font-face {
     font-family: 'YekanBakh';
-    src: url('./assets/Fonts/YekanBakh-SemiBold.ttf') format('truetype');
+    src: url('/src/assets/Fonts/YekanBakh-SemiBold.ttf') format('truetype');
     font-weight: 600;
     font-style: normal;
+    font-display: swap;
 }
 
 @font-face {
     font-family: 'YekanBakh';
-    src: url('./assets/Fonts/YekanBakh-Thin.ttf') format('truetype');
+    src: url('/src/assets/Fonts/YekanBakh-Thin.ttf') format('truetype');
     font-weight: 100;
     font-style: normal;
+    font-display: swap;
 }
 
 body {

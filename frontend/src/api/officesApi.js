@@ -1,18 +1,8 @@
-import axios from 'axios';
-
-const API_BASE_URL = '/'; // Adjust if needed
-
-const api = axios.create({
-    baseURL: API_BASE_URL,
-    timeout: 10000,
-    headers: {
-        'Content-Type': 'application/json',
-    },
-});
+import { apiClient, API_CONFIG } from '../config/api';
 
 export const getCities = async () => {
     try {
-        const response = await api.get('lists/cities/');
+        const response = await apiClient.get(API_CONFIG.ENDPOINTS.OFFICES.CITIES);
         return response.data;
     } catch (error) {
         console.error('خطا در دریافت لیست شهرها:', error);
@@ -20,4 +10,4 @@ export const getCities = async () => {
     }
 };
 
-export default api; 
+export default apiClient; 

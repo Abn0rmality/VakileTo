@@ -8,4 +8,8 @@ export default defineConfig({
     react(),
     tailwindcss(),
   ],
+  server: {
+    port: 8000, // یا مثلا 3000 یا 8000 هرچی خواستی
+    host: 'localhost',
+  },
 })

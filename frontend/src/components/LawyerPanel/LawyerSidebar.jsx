@@ -3,15 +3,15 @@ import { useNavigate } from "react-router-dom";
 import { useUser } from "../UserContext";
 
 const sidebarItems = [
-  { label: "اطلاعات کاربری", path: "/panel/profile", icon: "👤" },
-  { label: "تسویه حساب", path: "/panel/settlement", icon: "💳" },
-  { label: "تکمیل اطلاعات کاربری", path: "/panel/complete-profile", icon: "📝" },
-  { label: "تراکنش ها", path: "/panel/transactions", icon: "💰" },
-  { label: "احراز هویت", path: "/panel/identity", icon: "🛡️" },
-  { label: "پرونده های من", path: "/panel/cases", icon: "📁" },
-  { label: "پیام های من", path: "/panel/messages", icon: "💬" },
-  { label: "نظرات کاربران", path: "/panel/comments", icon: "🗨️" },
-  { label: "ثبت دفتر وکالت", path: "/panel/office", icon: "🏢" },
+  { label: "اطلاعات کاربری", path: "/panel/lawyer/profile", icon: "👤" },
+  { label: "تسویه حساب", path: "/panel/lawyer/settlement", icon: "💳" },
+  { label: "تکمیل اطلاعات کاربری", path: "/panel/lawyer/complete-profile", icon: "📝" },
+  { label: "تراکنش ها", path: "/panel/lawyer/transactions", icon: "💰" },
+  { label: "احراز هویت", path: "/panel/lawyer/identity", icon: "🛡️" },
+  { label: "پرونده های من", path: "/panel/lawyer/cases", icon: "📁" },
+  { label: "پیام های من", path: "/panel/lawyer/messages", icon: "💬" },
+  { label: "نظرات کاربران", path: "/panel/lawyer/comments", icon: "🗨️" },
+  { label: "ثبت دفتر وکالت", path: "/panel/lawyer/office", icon: "🏢" },
 ];
 
 export default function LawyerSidebar() {
@@ -32,7 +32,7 @@ export default function LawyerSidebar() {
       </div>
       <button
         className="text-gray-500 mb-4 font-bold hover:text-blue-600 transition cursor-pointer"
-        onClick={() => navigate('/panel/profile')}
+        onClick={() => navigate('/panel/lawyer/profile')}
       >
         {user.userFullName || "---"}
       </button>
@@ -50,7 +50,8 @@ export default function LawyerSidebar() {
         <button
           className="w-full flex items-center justify-between py-2 px-3 text-red-500 hover:bg-red-50 rounded transition mt-2"
           onClick={() => {
-            alert("خروج از حساب کاربری");
+            user.logout();
+            navigate("/");
           }}
         >
           <span>خروج</span>

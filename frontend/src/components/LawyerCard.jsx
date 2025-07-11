@@ -1,6 +1,6 @@
 import React from "react";
 
-export default function LawyerCard({ lawyer, onContact, onProfile }) {
+const LawyerCard = React.memo(function LawyerCard({ lawyer, onContact, onProfile }) {
     return (
         <div className="border rounded-xl p-4 flex flex-col gap-4 shadow-sm" style={{ borderColor: "#BCBCBC" }}>
             {/* ردیف بالایی: مشاهده پروفایل وکیل سمت راست */}
@@ -50,4 +50,6 @@ export default function LawyerCard({ lawyer, onContact, onProfile }) {
             </div>
         </div>
     );
-} 
+});
+
+export default LawyerCard;

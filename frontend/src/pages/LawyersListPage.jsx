@@ -1,102 +1,110 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useRef, useCallback, useMemo } from "react";
 import LawyersFilterBox from "../components/lawyerList/LawyersFilterBox";
 import { getLawyers, getSpecialties, getProvinces } from "../api/lawyersApi";
 import LawyerCard from '../components/LawyerCard';
+import { useMultipleApiData } from "../hooks/useMultipleApiData";
+import { useApiData } from "../hooks/useApiData";
 
 const LawyersListPage = () => {
-    // State management
-    const [lawyers, setLawyers] = useState([]);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState(null);
-    const [filters, setFilters] = useState({});
-    const [sortBy, setSortBy] = useState("default");
-    const [specialties, setSpecialties] = useState([]);
-    const [provinces, setProvinces] = useState([]);
+    const [filters, setFilters] = React.useState({});
+    const [sortBy, setSortBy] = React.useState("default");
     const filterBoxRef = useRef();
 
-    // دریافت داده‌های اولیه
-    useEffect(() => {
-        const fetchInitialData = async () => {
-            try {
-                setLoading(true);
+    // Memoize the getLawyers function to prevent infinite loops
+    const getLawyersWithParams = useMemo(() => {
+        return () => getLawyers(filters, sortBy);
+    }, [filters, sortBy]);
 
-                // دریافت همزمان داده‌ها
-                const [lawyersData, specialtiesData, provincesData] = await Promise.all([
-                    getLawyers(filters, sortBy),
-                    getSpecialties(),
-                    getProvinces(),
-                ]);
+    // استفاده از custom hook برای داده‌های چندگانه
+    const { data: staticData, errors: staticErrors } = useMultipleApiData([
+        {
+            key: 'specialties',
+            apiFunction: getSpecialties,
+            transformData: (data) => data || []
+        },
+        {
+            key: 'provinces',
+            apiFunction: getProvinces,
+            transformData: (data) => data || []
+        }
+    ]);
 
-                setLawyers(lawyersData);
-                setSpecialties(specialtiesData);
-                setProvinces(provincesData);
-                setError(null);
-            } catch (err) {
-                setError(err.message);
-                console.error("خطا در دریافت داده‌ها:", err);
-            } finally {
-                setLoading(false);
-            }
-        };
+    // استفاده از custom hook برای داده‌های وکلا
+    const {
+        data: lawyers,
+        error: lawyersError,
+        isLoading: lawyersLoading,
+        refetch: refetchLawyers
+    } = useApiData(
+        getLawyersWithParams,
+        {
+            key: 'lawyers',
+            dependencies: [filters, sortBy],
+            transformData: (data) => {
+                if (Array.isArray(data)) {
+                    return data;
+                }
+                if (data && typeof data === 'object' && data.results) {
+                    return data.results;
+                }
+                if (data && typeof data === 'object' && data.data) {
+                    return data.data;
+                }
+                return [];
+            },
+            cacheParams: { ...filters, sortBy }
+        }
+    );
 
-        fetchInitialData();
-    }, []);
+    // Memoized values
+    const isLoading = useMemo(() => lawyersLoading, [lawyersLoading]);
+
+    const hasLawyers = useMemo(() => {
+        return Array.isArray(lawyers) && lawyers.length > 0;
+    }, [lawyers]);
+
+    const showEmptyState = useMemo(() => !lawyersLoading && !lawyersError && !hasLawyers, [lawyersLoading, lawyersError, hasLawyers]);
+
+
 
     // اعمال فیلترها
-    const handleApplyFilters = async (newFilters) => {
-        try {
-            setLoading(true);
-            setFilters(newFilters);
-
-            const lawyersData = await getLawyers(newFilters, sortBy);
-            setLawyers(lawyersData);
-            setError(null);
-        } catch (err) {
-            setError(err.message);
-        } finally {
-            setLoading(false);
-        }
-    };
+    const handleApplyFilters = useCallback((newFilters) => {
+        setFilters(newFilters);
+    }, []);
 
     // اعمال مرتب‌سازی
-    const handleSortChange = async (newSortBy) => {
-        try {
-            setLoading(true);
-            setSortBy(newSortBy);
-
-            const lawyersData = await getLawyers(filters, newSortBy);
-            setLawyers(lawyersData);
-            setError(null);
-        } catch (err) {
-            setError(err.message);
-        } finally {
-            setLoading(false);
-        }
-    };
+    const handleSortChange = useCallback((newSortBy) => {
+        setSortBy(newSortBy);
+    }, []);
 
     // حذف همه فیلترها
-    const handleClearAllFilters = async () => {
-        try {
-            setLoading(true);
-            const emptyFilters = {};
-            setFilters(emptyFilters);
+    const handleClearAllFilters = useCallback(() => {
+        const emptyFilters = {};
+        setFilters(emptyFilters);
 
-            // ریست کردن فیلترهای کامپوننت
-            if (filterBoxRef.current) {
-                filterBoxRef.current.clearFilters();
-            }
-
-            const lawyersData = await getLawyers(emptyFilters, sortBy);
-            setLawyers(lawyersData);
-            setError(null);
-        } catch (err) {
-            setError(err.message);
-        } finally {
-            setLoading(false);
+        // ریست کردن فیلترهای کامپوننت
+        if (filterBoxRef.current) {
+            filterBoxRef.current.clearFilters();
         }
-    };
+    }, []);
 
+    // Callback functions for sort buttons
+    const handleDefaultSort = useCallback(() => {
+        handleSortChange("default");
+    }, [handleSortChange]);
 
+    const handleMostSuccessfulSort = useCallback(() => {
+        handleSortChange("most_successful");
+    }, [handleSortChange]);
+
+    // Callback functions for lawyer actions
+    const handleContactLawyer = useCallback(() => {
+        alert('ارتباط با وکیل');
+    }, []);
+
+    const handleViewLawyerProfile = useCallback(() => {
+        alert('مشاهده پروفایل وکیل');
+    }, []);
 
     return (
         <div className="container mx-auto px-2 py-6 flex flex-col md:flex-row gap-6 text-right">
@@ -114,8 +122,8 @@ const LawyersListPage = () => {
                     </div>
                     <LawyersFilterBox
                         ref={filterBoxRef}
-                        specialties={specialties}
-                        provinces={provinces}
+                        specialties={staticData.specialties || []}
+                        provinces={staticData.provinces || []}
                         onApplyFilters={handleApplyFilters}
                     />
                 </div>
@@ -127,14 +135,14 @@ const LawyersListPage = () => {
                     <div className="flex items-center justify-end gap-4">
                         <div className="flex gap-6">
                             <button
-                                onClick={() => handleSortChange("default")}
+                                onClick={handleDefaultSort}
                                 className={`text-sm cursor-pointer transition-colors ${sortBy === "default" ? "text-blue-600 font-medium" : "text-gray-600 hover:text-blue-600"
                                     }`}
                             >
                                 پیش‌فرض
                             </button>
                             <button
-                                onClick={() => handleSortChange("most_successful")}
+                                onClick={handleMostSuccessfulSort}
                                 className={`text-sm cursor-pointer transition-colors ${sortBy === "most_successful" ? "text-blue-600 font-medium" : "text-gray-600 hover:text-blue-600"
                                     }`}
                             >
@@ -146,30 +154,30 @@ const LawyersListPage = () => {
                 </div>
                 {/* لیست وکلا */}
                 <div className="mt-[15px] space-y-4">
-                    {loading && (
+                    {isLoading && (
                         <div className="text-center py-8">
                             <div className="text-gray-500">در حال بارگذاری...</div>
                         </div>
                     )}
-                    
-                    {error && (
+
+                    {lawyersError && (
                         <div className="text-center py-8">
-                            <div className="text-red-500 font-bold">{error}</div>
+                            <div className="text-red-500 font-bold">{lawyersError}</div>
                         </div>
                     )}
-                    
-                    {!loading && !error && lawyers.length === 0 && (
+
+                    {showEmptyState && (
                         <div className="text-center py-8">
                             <div className="text-gray-500">هیچ وکیلی یافت نشد</div>
                         </div>
                     )}
-                    
-                    {!loading && !error && lawyers.length > 0 && lawyers.map((lawyer) => (
+
+                    {!isLoading && !lawyersError && hasLawyers && Array.isArray(lawyers) && lawyers.map((lawyer) => (
                         <LawyerCard
                             key={lawyer.id}
                             lawyer={lawyer}
-                            onContact={() => alert('ارتباط با وکیل')}
-                            onProfile={() => alert('مشاهده پروفایل وکیل')}
+                            onContact={handleContactLawyer}
+                            onProfile={handleViewLawyerProfile}
                         />
                     ))}
                 </div>

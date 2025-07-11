@@ -4,6 +4,7 @@ import WarningBox from "../components/LawyerProfile/WarningBox";
 import LawyerProfileHeader from "../components/LawyerProfile/LawyerProfileHeader";
 import { getLawyerById } from "../api/lawyersApi";
 import AboutLawyerBox from "../components/LawyerProfile/AboutLawyerBox";
+import { handleApiError } from "../api/handleApiError";
 
 export default function LawyerProfilePage() {
     const { id } = useParams();
@@ -19,7 +20,7 @@ export default function LawyerProfilePage() {
                 const data = await getLawyerById(id);
                 setLawyer(data);
             } catch (err) {
-                setError("خطا در دریافت اطلاعات وکیل");
+                setError(err.message || "خطا در دریافت اطلاعات وکیل");
             } finally {
                 setLoading(false);
             }

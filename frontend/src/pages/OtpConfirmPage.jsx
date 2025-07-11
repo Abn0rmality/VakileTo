@@ -1,6 +1,7 @@
 import React, { useRef, useState, useEffect } from "react";
 import axios from "axios";
 import { useLocation, useNavigate } from "react-router-dom";
+import { handleApiError } from "../api/handleApiError";
 
 const BORDER_COLOR = "#BCBCBC";
 const PRIMARY_COLOR = "#346ED1";
@@ -90,17 +91,16 @@ export default function OtpConfirmPage() {
             // فرض: شماره تلفن یا session در بک‌اند ذخیره شده و فقط کد لازم است
             const data = new FormData();
             data.append("code", otp.join(""));
-            const response = await axios.post("/api/accounts/otp-confirm/", data, {
+            const response = await axios.post(`${import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000/api'}/accounts/otp-confirm/`, data, {
                 headers: { "Content-Type": "multipart/form-data" },
             });
             setSuccess("کد تایید شد! ثبت‌نام با موفقیت انجام شد.");
             // اینجا می‌توانی کاربر را به صفحه اصلی یا داشبورد هدایت کنی
         } catch (err) {
-            setError(
-                err.response?.data?.detail ||
+            const errorMessage = err.response?.data?.detail ||
                 err.response?.data?.message ||
-                "کد وارد شده صحیح نیست یا منقضی شده است."
-            );
+                "کد وارد شده صحیح نیست یا منقضی شده است.";
+            setError(errorMessage);
         } finally {
             setLoading(false);
         }

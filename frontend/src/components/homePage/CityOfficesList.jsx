@@ -1,36 +1,28 @@
-import { useState, useRef, useEffect } from 'react';
+import { useRef } from 'react';
 import { motion, useInView } from 'framer-motion';
 import { getCities } from '../../api/officesApi';
+import { useApiData } from '../../hooks/useApiData';
 
 export default function CityOfficesList() {
-    const [offices, setOffices] = useState([]);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState(null);
+    const { data: offices, error, isLoading: loading } = useApiData(getCities, {
+        key: 'cities',
+        transformData: (response) => {
+            const cityList = [];
+            if (response && typeof response === 'object') {
+                Object.entries(response).forEach(([province, cities]) => {
+                    if (Array.isArray(cities)) {
+                        cities.forEach(city => {
+                            cityList.push({ city });
+                        });
+                    }
+                });
+            }
+            return cityList;
+        }
+    });
+
     const ref = useRef(null);
     const isInView = useInView(ref, { once: true });
-
-    useEffect(() => {
-        const fetchOffices = async () => {
-            setLoading(true);
-            setError(null);
-            try {
-                const response = await getCities();
-                // response is expected to be { provinceName: [city1, city2, ...], ... }
-                const cityList = [];
-                Object.entries(response || {}).forEach(([province, cities]) => {
-                    (cities || []).forEach(city => {
-                        cityList.push({ city });
-                    });
-                });
-                setOffices(cityList);
-            } catch (err) {
-                setError('خطا در دریافت لیست دفاتر.');
-            } finally {
-                setLoading(false);
-            }
-        };
-        fetchOffices();
-    }, []);
 
     const containerVariants = {
         hidden: { opacity: 0 },
@@ -78,7 +70,7 @@ export default function CityOfficesList() {
                     className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6 justify-items-center"
                     variants={containerVariants}
                 >
-                    {offices.map((office, idx) => (
+                    {(offices || []).map((office, idx) => (
                         <motion.div
                             key={idx}
                             className="bg-white rounded-2xl flex flex-col justify-between w-72 h-32 mx-auto p-4 shadow-md border border-[#D9D9D9]"

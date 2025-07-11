@@ -38,7 +38,8 @@ export default function UserSidebar() {
         <button
           className="w-full flex items-center justify-between py-2 px-3 text-red-500 hover:bg-red-50 rounded transition mt-2"
           onClick={() => {
-            alert("خروج از حساب کاربری");
+            user.logout();
+            navigate("/");
           }}
         >
           <span>خروج</span>

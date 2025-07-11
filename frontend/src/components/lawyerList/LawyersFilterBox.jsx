@@ -1,14 +1,17 @@
 import React, { useState, forwardRef, useImperativeHandle } from "react";
-
-const LawyersFilterBox = forwardRef(({ specialties = [], provinces = [], onApplyFilters }, ref) => {
+const LawyersFilterBox = React.memo(forwardRef(({ specialties = [], provinces = [], onApplyFilters }, ref) => {
   const [selectedSpecialty, setSelectedSpecialty] = useState("");
   const [selectedProvinceCity, setSelectedProvinceCity] = useState({ province: "", city: "" });
   const [selectedGender, setSelectedGender] = useState([]);
   const [showProvinceMenu, setShowProvinceMenu] = useState(false);
   const [openProvince, setOpenProvince] = useState(null);
 
-  const displaySpecialties = specialties;
-  const displayProvinces = provinces;
+  const displaySpecialties = Array.isArray(specialties) ? specialties : [];
+  const displayProvinces = Array.isArray(provinces) ? provinces : [];
+
+  // Debug logging
+  console.log("LawyersFilterBox - provinces received:", provinces);
+  console.log("LawyersFilterBox - displayProvinces:", displayProvinces);
 
   const handleApplyFilters = () => {
     const filters = {
@@ -79,7 +82,7 @@ const LawyersFilterBox = forwardRef(({ specialties = [], provinces = [], onApply
                   </div>
                   {openProvince === province.id && (
                     <div className="pl-6">
-                      {province.cities.map((city) => (
+                      {Array.isArray(province.cities) && province.cities.map((city) => (
                         <div
                           key={city}
                           className="px-4 py-1 hover:bg-blue-50 cursor-pointer text-sm"
@@ -157,6 +160,6 @@ const LawyersFilterBox = forwardRef(({ specialties = [], provinces = [], onApply
       </div>
     </div>
   );
-});
+}));
 
-export default LawyersFilterBox; 
+export default LawyersFilterBox;

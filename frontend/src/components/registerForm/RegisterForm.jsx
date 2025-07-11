@@ -1,67 +1,61 @@
-import React, { useState } from "react";
+import React from "react";
 import RegisterFields from "./RegisterFields";
 import RegisterError from "./RegisterError";
 import RegisterSuccess from "./RegisterSuccess";
 import { useNavigate } from "react-router-dom";
+import { useForm } from "../../hooks/useForm";
+import { registerUser } from "../../api/authApi";
 
 const PRIMARY_COLOR = "#346ED1";
 
 export default function RegisterForm() {
-    const [form, setForm] = useState({
+    const navigate = useNavigate();
+    
+    const validationSchema = {
+        phone_num: (value) => value.length === 11 ? null : 'شماره تلفن باید 11 رقم باشد',
+        national_code: (value) => value.length === 10 ? null : 'کد ملی باید 10 رقم باشد',
+        first_name: (value) => value.trim() ? null : 'نام الزامی است',
+        last_name: (value) => value.trim() ? null : 'نام خانوادگی الزامی است'
+    };
+
+    const { 
+        values: form, 
+        errors, 
+        isSubmitting: loading,
+        handleChange, 
+        handleSubmit: handleFormSubmit,
+        resetForm 
+    } = useForm({
         phone_num: "",
         national_code: "",
         first_name: "",
         last_name: "",
         is_lawyer: false,
-    });
-    const [loading, setLoading] = useState(false);
-    const [error, setError] = useState("");
-    const [success, setSuccess] = useState("");
-    const navigate = useNavigate();
+    }, validationSchema);
 
-    const isFormValid =
+    const isFormValid = !Object.values(errors).some(error => error) && 
         form.phone_num.length === 11 &&
         form.national_code.length === 10 &&
         form.first_name.trim() &&
         form.last_name.trim();
 
-    const handleChange = (e) => {
-        const { name, value, type, checked } = e.target;
-        setForm((prev) => ({
-            ...prev,
-            [name]: type === "checkbox" ? checked : value,
-        }));
-        setError("");
-        setSuccess("");
-    };
-
     const handleSubmit = async (e) => {
         e.preventDefault();
-        setLoading(true);
-        setError("");
-        setSuccess("");
-        try {
+        
+        await handleFormSubmit(async (formData) => {
             const data = new FormData();
-            data.append("phone_num", form.phone_num);
-            data.append("national_code", form.national_code);
-            data.append("first_name", form.first_name);
-            data.append("last_name", form.last_name);
-            data.append("is_lawyer", form.is_lawyer ? "true" : "false");
-            // TODO: Replace with API utility
-            const response = await fetch("/api/accounts/register/", {
-                method: "POST",
-                body: data,
-            });
-            if (!response.ok) throw new Error("خطا در ثبت‌نام");
-            setSuccess("ثبت‌نام با موفقیت انجام شد! کد تایید برای شما ارسال شد.");
+            data.append("phone_num", formData.phone_num);
+            data.append("national_code", formData.national_code);
+            data.append("first_name", formData.first_name);
+            data.append("last_name", formData.last_name);
+            data.append("is_lawyer", formData.is_lawyer ? "true" : "false");
+            
+            await registerUser(data);
+            
             setTimeout(() => {
-                navigate("/otp-confirm", { state: { phone_num: form.phone_num } });
+                navigate("/otp-confirm", { state: { phone_num: formData.phone_num } });
             }, 800);
-        } catch (err) {
-            setError(err.message || "خطا در ثبت‌نام. لطفاً اطلاعات را بررسی کنید.");
-        } finally {
-            setLoading(false);
-        }
+        });
     };
 
     return (
@@ -91,8 +85,8 @@ export default function RegisterForm() {
                     />
                 </label>
             </div>
-            <RegisterError error={error} />
-            <RegisterSuccess success={success} />
+            <RegisterError error={Object.values(errors).join(', ')} />
+            <RegisterSuccess success="ثبت‌نام با موفقیت انجام شد! کد تایید برای شما ارسال شد." />
             <div className="text-center mt-4 text-base">
                 در وکیل تو ثبت‌نام کرده‌اید؟{' '}
                 <a href="/login" className="text-blue-600 font-bold hover:underline">وارد شوید</a>

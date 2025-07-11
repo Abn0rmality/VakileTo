@@ -1,23 +1,13 @@
-import axios from 'axios';
-
-const API_BASE_URL = '/'; // Adjust if needed
-
-const api = axios.create({
-    baseURL: API_BASE_URL,
-    timeout: 10000,
-    headers: {
-        'Content-Type': 'application/json',
-    },
-});
+import { apiClient, API_CONFIG } from '../config/api';
+import { handleApiError } from './handleApiError';
 
 export const getFields = async () => {
     try {
-        const response = await api.get('lists/fields/');
+        const response = await apiClient.get(API_CONFIG.ENDPOINTS.FIELDS.LIST);
         return response.data;
     } catch (error) {
-        console.error('خطا در دریافت شاخه‌ها:', error);
-        throw new Error('خطا در دریافت شاخه‌ها');
+        return handleApiError(error);
     }
 };
 
-export default api; 
+export default apiClient;

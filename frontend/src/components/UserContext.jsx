@@ -1,5 +1,14 @@
 import React, { createContext, useContext, useState, useEffect } from "react";
-import axios from "axios";
+import {
+    getMyProfile,
+    confirmOtp,
+    sendLoginOtp,
+    logout as apiLogout,
+    refreshToken,
+    checkAuthStatus
+} from "../api";
+import { handleApiError } from "../api/handleApiError";
+import { useApiLoading } from "../hooks/useApiLoading";
 
 // مقدار اولیه کاربر (در حالت مهمان)
 const initialUser = {
@@ -19,60 +28,68 @@ const UserContext = createContext({
 
 export const UserProvider = ({ children }) => {
     const [user, setUser] = useState(initialUser);
-    const [authLoading, setAuthLoading] = useState(false);
+    const { withLoading: withAuthLoading, isLoading: authLoading } = useApiLoading('auth');
 
-    // متد login (اتصال به بک‌اند با axios)
-    const login = async (username, password) => {
-        setAuthLoading(true);
+    // متد login (ارسال OTP)
+    const login = async (phoneNumber) => {
         try {
-            const response = await axios.post("/api/auth/login", { username, password });
-            const { token, fullName, is_lawyer } = response.data;
-
-            localStorage.setItem("vakil_token", token);
-            setUser({ isLoggedIn: true, userFullName: fullName, token, is_lawyer });
+            await withAuthLoading(() => sendLoginOtp(phoneNumber));
+            return { success: true };
         } catch (error) {
-            console.error("Login failed", error);
-            alert("ورود ناموفق بود. لطفاً مجدد تلاش کنید.");
-        } finally {
-            setAuthLoading(false);
+            return handleApiError(error, null);
+        }
+    };
+
+    // متد تایید OTP
+    const confirmLoginOtp = async (phoneNumber, otp) => {
+        try {
+            const response = await withAuthLoading(() => confirmOtp(phoneNumber, otp));
+            const { user } = response;
+
+            setUser({
+                isLoggedIn: true,
+                userFullName: user.full_name || `${user.first_name} ${user.last_name}`,
+                token: response.access,
+                is_lawyer: user.is_lawyer || false
+            });
+            return { success: true };
+        } catch (error) {
+            return handleApiError(error, null);
         }
     };
 
     // متد logout
     const logout = () => {
-        localStorage.removeItem("vakil_token");
+        apiLogout();
         setUser(initialUser);
     };
 
-    // بارگذاری اطلاعات کاربر از localStorage
+    // بارگذاری اطلاعات کاربر از API
     const loadUser = async () => {
-        setAuthLoading(true);
-        const token = localStorage.getItem("vakil_token");
-        if (token) {
-            try {
-                const response = await axios.get("/api/auth/me", {
-                    headers: {
-                        Authorization: `Bearer ${token}`,
-                    },
-                });
-
-                const { fullName, is_lawyer } = response.data;
-                setUser({ isLoggedIn: true, userFullName: fullName, token, is_lawyer });
-            } catch (error) {
-                console.error("خطا در بارگذاری کاربر", error);
-                logout();
-            } finally {
-                setAuthLoading(false);
+        try {
+            if (checkAuthStatus()) {
+                try {
+                    const userData = await withAuthLoading(() => getMyProfile());
+                    setUser({
+                        isLoggedIn: true,
+                        userFullName: userData.full_name || `${userData.first_name} ${userData.last_name}`,
+                        token: localStorage.getItem("vakil_token"),
+                        is_lawyer: userData.is_lawyer || false
+                    });
+                } catch (profileError) {
+                    // اگر خطای 401 بود، logout کن
+                    if (profileError.response?.status === 401) {
+                        console.error('Profile fetch failed:', profileError);
+                        logout();
+                    } else {
+                        throw profileError;
+                    }
+                }
             }
-        } else {
-            // حالت توسعه: کاربر فیک وکیل
-            setUser({
-                isLoggedIn: true,
-                userFullName: "ماهان مهرداد",
-                token: "fake-token",
-                is_lawyer: true,
-            });
-            setAuthLoading(false);
+            // Remove fake user data - user should be logged in properly
+        } catch (error) {
+            console.error('Load user failed:', error);
+            logout();
         }
     };
 
@@ -82,7 +99,7 @@ export const UserProvider = ({ children }) => {
     }, []);
 
     return (
-        <UserContext.Provider value={{ ...user, login, logout, loadUser, authLoading }}>
+        <UserContext.Provider value={{ ...user, login, confirmLoginOtp, logout, loadUser, authLoading }}>
             {children}
         </UserContext.Provider>
     );

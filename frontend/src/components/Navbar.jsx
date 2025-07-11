@@ -4,7 +4,7 @@ import { motion } from "framer-motion";
 import { useUser } from "./UserContext";
 
 const Navbar = () => {
-    const { isLoggedIn, userFullName } = useUser();
+    const { isLoggedIn, userFullName, is_lawyer } = useUser();
 
     // لینک‌های منو
     const menuLinks = [
@@ -48,11 +48,12 @@ const Navbar = () => {
             {/* دکمه‌های ورود/ثبت‌نام یا نام کاربر */}
             <div className="flex items-center gap-2 mr-4">
                 {isLoggedIn ? (
-                    <button
-                        className="bg-transparent text-white border border-white rounded-md px-4 py-1 text-sm font-semibold transition-all duration-150"
+                    <Link
+                        to={is_lawyer ? "/panel/lawyer/profile" : "/panel/user/profile"}
+                        className="bg-transparent text-white border border-white rounded-md px-4 py-1 text-sm font-semibold hover:bg-blue-700 transition-all duration-150"
                     >
                         {userFullName}
-                    </button>
+                    </Link>
                 ) : (
                     <>
                         <Link

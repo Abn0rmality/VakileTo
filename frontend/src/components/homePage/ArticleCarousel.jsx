@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react';
+import { useRef, useEffect, useState } from 'react';
 import { Swiper, SwiperSlide } from 'swiper/react';
 import { Navigation, Pagination } from 'swiper/modules';
 import 'swiper/css';
@@ -6,11 +6,14 @@ import 'swiper/css/navigation';
 import 'swiper/css/pagination';
 import { motion, useInView } from 'framer-motion';
 import { getArticles } from '../../api/articlesApi';
+import { useApiData } from '../../hooks/useApiData';
 
 export default function ArticleCarousel({ isAdmin = false }) {
-    const [articles, setArticles] = useState([]);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState(null);
+    const { data: articles, error, isLoading: loading } = useApiData(getArticles, {
+        key: 'articles',
+        transformData: (data) => Array.isArray(data) ? data : []
+    });
+
     const prevRef = useRef(null);
     const nextRef = useRef(null);
     const [navigation, setNavigation] = useState({ prevEl: null, nextEl: null });
@@ -24,22 +27,7 @@ export default function ArticleCarousel({ isAdmin = false }) {
         });
     }, []);
 
-    useEffect(() => {
-        const fetchArticles = async () => {
-            setLoading(true);
-            setError(null);
-            try {
-                const data = await getArticles();
-                setArticles(Array.isArray(data) ? data : []);
-            } catch (err) {
-                setError('خطا در دریافت مقالات.');
-                setArticles([]);
-            } finally {
-                setLoading(false);
-            }
-        };
-        fetchArticles();
-    }, []);
+
 
     return (
         <motion.div
@@ -66,7 +54,7 @@ export default function ArticleCarousel({ isAdmin = false }) {
                         pagination={{ clickable: true, el: '.custom-swiper-pagination-articles' }}
                         breakpoints={{ 0: { slidesPerView: 1 }, 640: { slidesPerView: 2 }, 1024: { slidesPerView: 3 } }}
                     >
-                        {articles.map((article) => (
+                        {(articles || []).map((article) => (
                             <SwiperSlide key={article.id}>
                                 <div className="bg-white rounded-xl flex flex-col items-center w-80 h-64 mx-auto p-4 shadow-md border border-[#D9D9D9]">
                                     <div className="w-full h-32 bg-gray-200 rounded-md mb-4 flex items-center justify-center"></div>

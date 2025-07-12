@@ -3,7 +3,7 @@ import axios from 'axios';
 
 // API Configuration
 export const API_CONFIG = {
-    BASE_URL: import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api',
+    BASE_URL: import.meta.env.VITE_API_BASE_URL || 'http://192.168.1.111:8000',
     TIMEOUT: parseInt(import.meta.env.VITE_API_TIMEOUT) || 10000,
     ENDPOINTS: {
         AUTH: {
@@ -42,9 +42,9 @@ export const API_CONFIG = {
 export const apiClient = axios.create({
     baseURL: API_CONFIG.BASE_URL,
     timeout: API_CONFIG.TIMEOUT,
-    headers: {
-        'Content-Type': 'application/json',
-    },
+    // headers: {
+    //     'Content-Type': 'application/json',
+    // },
 });
 
 // Request interceptor for adding auth token

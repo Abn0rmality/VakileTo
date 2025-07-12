@@ -11,7 +11,10 @@ import { useApiData } from '../../hooks/useApiData';
 export default function PopularBranchesCarousel() {
     const { data: branches, error, isLoading: loading } = useApiData(getFields, {
         key: 'fields',
-        transformData: (data) => Object.values(data || {}).map(label => ({ label }))
+        transformData: (data) =>
+            Object.values(data || {}).map(field => ({
+                label: field.name  // ✅ فقط name رو می‌فرسته
+            }))
     });
 
     const prevRef = useRef(null);
@@ -78,7 +81,11 @@ export default function PopularBranchesCarousel() {
                                 swiper.navigation.update();
                             }}
                             pagination={{ clickable: true, el: '.custom-swiper-pagination' }}
-                            breakpoints={{ 0: { slidesPerView: 1 }, 640: { slidesPerView: 2 }, 1024: { slidesPerView: 4 } }}
+                            breakpoints={{
+                                0: { slidesPerView: 1 },
+                                640: { slidesPerView: 2 },
+                                1024: { slidesPerView: 4 }
+                            }}
                         >
                             {(branches || []).map((branch, idx) => (
                                 <SwiperSlide key={idx}>
@@ -88,14 +95,19 @@ export default function PopularBranchesCarousel() {
                                     >
                                         <motion.div
                                             className="w-24 h-24 bg-gray-200 rounded-full mb-6 flex items-center justify-center"
-                                            style={{ boxShadow: '0 2px 8px #0001', border: '1px solid #D9D9D9' }}
+                                            style={{
+                                                boxShadow: '0 2px 8px #0001',
+                                                border: '1px solid #D9D9D9'
+                                            }}
                                             initial={{ opacity: 0, scale: 0.9 }}
                                             animate={{ opacity: 1, scale: 1 }}
                                             transition={{ duration: 0.4 }}
                                         >
                                             <span className="text-gray-400">تصویر</span>
                                         </motion.div>
-                                        <span className="text-center text-base font-medium text-gray-800">{branch.label}</span>
+                                        <span className="text-center text-base font-medium text-gray-800">
+                                            {branch.label} {/* ✅ حالا یک string هست */}
+                                        </span>
                                     </motion.div>
                                 </SwiperSlide>
                             ))}
@@ -131,4 +143,4 @@ export default function PopularBranchesCarousel() {
             </div>
         </motion.div>
     );
-} 
+}

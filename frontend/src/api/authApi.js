@@ -25,7 +25,7 @@ export const registerUser = async (userData) => {
 export const sendLoginOtp = async (phoneNumber) => {
     try {
         const response = await apiClient.post(API_CONFIG.ENDPOINTS.AUTH.LOGIN, {
-            phone_number: phoneNumber
+            phone_num: phoneNumber
         });
         return response.data;
     } catch (error) {
@@ -37,7 +37,7 @@ export const sendLoginOtp = async (phoneNumber) => {
 export const confirmOtp = async (phoneNumber, otp) => {
     try {
         const response = await apiClient.post(API_CONFIG.ENDPOINTS.AUTH.OTP_CONFIRM, {
-            phone_number: phoneNumber,
+            phone_num: phoneNumber,
             otp: otp
         });
 

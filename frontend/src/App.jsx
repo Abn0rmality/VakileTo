@@ -17,6 +17,7 @@ const RegisterPage = lazy(() => import("./pages/RegisterPage"));
 const OtpConfirmPage = lazy(() => import("./pages/OtpConfirmPage"));
 const LawyerAccountPage = lazy(() => import("./pages/LawyerAccountPage"));
 const UserAccountPage = lazy(() => import("./pages/UserAccountPage"));
+const LoginPage = lazy(() => import("./pages/LoginPage"));
 
 function ProfileRouter() {
   const user = useUser();
@@ -44,6 +45,7 @@ function AppLayout() {
           <Route path="/lawyers" element={<LawyersListPage />} />
           <Route path="/lawyer/:id" element={<LawyerProfilePage />} />
           <Route path="/register" element={<RegisterPage />} />
+          <Route path="/login" element={<LoginPage />} />
           <Route path="/otp-confirm" element={<OtpConfirmPage />} />
           <Route path="/panel/profile" element={<ProfileRouter />} />
           <Route path="/panel/user/profile" element={

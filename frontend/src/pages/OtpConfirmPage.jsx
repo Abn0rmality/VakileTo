@@ -13,6 +13,7 @@ export default function OtpConfirmPage() {
     const location = useLocation();
     const navigate = useNavigate();
     const phone_num = location.state?.phone_num;
+    const isLogin = location.state?.fromLogin;
 
     // فقط اگر واقعا در مسیر otp-confirm هستیم و شماره تلفن نداریم، ریدایرکت کن
     useEffect(() => {
@@ -131,7 +132,7 @@ export default function OtpConfirmPage() {
                     className="rounded-md py-4 mb-8 text-center font-bold text-2xl"
                     style={{ background: PRIMARY_COLOR, color: "#fff" }}
                 >
-                    ثبت نام در وکیلِ تو
+                    {isLogin ? "ورود در وکیل تو" : "ثبت نام در وکیلِ تو"}
                 </div>
                 {/* متن راهنما */}
                 <div className="text-center mb-6 text-base font-medium text-gray-700">

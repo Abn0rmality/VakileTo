@@ -9,7 +9,7 @@ export default defineConfig({
     tailwindcss(),
   ],
   server: {
-    port: 8000, // یا مثلا 3000 یا 8000 هرچی خواستی
+    port: 5173, // یا مثلا 3000 یا 8000 هرچی خواستی
     host: 'localhost',
   },
 })

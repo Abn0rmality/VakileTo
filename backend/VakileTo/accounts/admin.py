@@ -2,7 +2,7 @@ from django import forms
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 from django.contrib.auth.models import Group
-from .models import User, State, City, LawyerProfile, ClientProfile, FieldCategory, Rating
+from .models import User, LawyerProfile, ClientProfile, FieldCategory, Rating
 
 
 class UserCreationForm(forms.ModelForm):
@@ -51,35 +51,22 @@ admin.site.unregister(Group)
 admin.site.register(User, UserAdmin)
 
 
-@admin.register(State)
-class StateAdmin(admin.ModelAdmin):
-    list_display = ("name",)
-    search_fields = ("name",)
-
-
-@admin.register(City)
-class CityAdmin(admin.ModelAdmin):
-    list_display = ("name", "state")
-    list_filter = ("state",)
-    search_fields = ("name", "state__name")
-
-
 @admin.register(LawyerProfile)
 class LawyerProfileAdmin(admin.ModelAdmin):
     list_display = (
         "user",
-        "city",
+        "county",
         "years_of_experience",
         "average_rating",
         "verified",
         "license_number",
     )
-    list_filter = ("verified", "city", "years_of_experience")
+    list_filter = ("verified", "county", "years_of_experience")
     search_fields = (
         "user__first_name",
         "user__last_name",
         "license_number",
-        "city__name",
+        "county__name",
     )
     readonly_fields = ("average_rating", "created_at", "updated_at")
 
@@ -89,7 +76,7 @@ class LawyerProfileAdmin(admin.ModelAdmin):
         (None, {
             "fields": (
                 "user",
-                "city",
+                "county",
                 "fields",  # <-- Added here
                 "verified",
                 "license_number",
@@ -107,13 +94,13 @@ class LawyerProfileAdmin(admin.ModelAdmin):
 
 @admin.register(ClientProfile)
 class ClientProfileAdmin(admin.ModelAdmin):
-    list_display = ("user", "city", "created_at")
-    list_filter = ("city",)
-    search_fields = ("user__first_name", "user__last_name", "city__name")
+    list_display = ("user", "county", "created_at")
+    list_filter = ("county",)
+    search_fields = ("user__first_name", "user__last_name", "county__name")
     readonly_fields = ("created_at", "updated_at")
     fieldsets = (
         (None, {
-            "fields": ("user", "city", "bio")
+            "fields": ("user", "county", "bio")
         }),
 
         ("Timestamps", {

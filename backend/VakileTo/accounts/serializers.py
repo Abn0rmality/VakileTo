@@ -1,7 +1,9 @@
 from rest_framework import serializers
 import re
-from .models import User, City, LawyerProfile, ClientProfile, FieldCategory, Rating
+from .models import User, LawyerProfile, ClientProfile, FieldCategory, Rating
 from utils.helpers import GenderChoices
+from home.serializers import ProvinceWithCountiesSerializer, CountySerializer
+from iranian_cities.models import County
 
 
 class UserRegisterSerializer(serializers.ModelSerializer):
@@ -22,17 +24,19 @@ class UserRegisterSerializer(serializers.ModelSerializer):
         return value
 
 
-class CitySerializer(serializers.ModelSerializer):
-    class Meta:
-        model = City
-        fields = ("id", "name")
-
 
 class FieldCategorySerializer(serializers.ModelSerializer):
     class Meta:
         model = FieldCategory
         fields = ("id", "name", "description")
 
+
+class CountyReadOnlySerializer(serializers.ModelSerializer):
+    province = serializers.CharField(source="province.name", read_only=True)
+
+    class Meta:
+        model = County
+        fields = ["name", "province"]
 
 
 
@@ -46,6 +50,7 @@ class LawyerProfileSerializer(serializers.ModelSerializer):
     birth_date = serializers.DateField(source="user.birth_date", required=False)
     national_code = serializers.CharField(source="user.national_code", required=False, read_only=True)
 
+
     # FieldCategory (many-to-many)
     fields = serializers.PrimaryKeyRelatedField(
         queryset=FieldCategory.objects.all(),
@@ -53,14 +58,14 @@ class LawyerProfileSerializer(serializers.ModelSerializer):
         required=False
     )
 
-    city_read_only = CitySerializer(source="city", read_only=True)
+    county_read_only = CountyReadOnlySerializer(source="county", read_only=True)
     fields_read_only = FieldCategorySerializer(source="fields", read_only=True, many=True)
 
     class Meta:
         model = LawyerProfile
         fields = [
             "id", "email", "phone_num", "first_name", "last_name", "gender", "birth_date", "national_code",
-            "years_of_experience", "city", "city_read_only", "average_rating",
+            "years_of_experience", "county", "county_read_only", "average_rating",
             "picture", "verified", "license_number", "availability_note", "bio", "created_at",
             "fields", "fields_read_only"  # Include this
         ]
@@ -90,13 +95,13 @@ class ClientProfileSerializer(serializers.ModelSerializer):
     gender = serializers.ChoiceField(source="user.gender", choices=GenderChoices, required=False)
     birth_date = serializers.DateField(source="user.birth_date", required=False)
     national_code = serializers.CharField(source="user.national_code", required=False, read_only=True)
-    city_read_only = CitySerializer(source="city", read_only=True)
+    county_read_only = CountyReadOnlySerializer(source="county", read_only=True)
 
     class Meta:
         model = ClientProfile
         fields = [
             "id", "email", "phone_num", "first_name", "last_name", "gender", "birth_date", "national_code",
-            "city", "city_read_only", "bio", "created_at"
+            "county", "county_read_only", "bio", "created_at"
         ]
         read_only_fields = ["created_at",]
 
@@ -115,7 +120,7 @@ class LawyerPublicSerializer(serializers.ModelSerializer):
     user_id = serializers.IntegerField(source="user.id")
     first_name = serializers.CharField(source="user.first_name")
     last_name = serializers.CharField(source="user.last_name")
-    city = serializers.StringRelatedField()
+    county = CountySerializer()
     gender = serializers.ChoiceField(source="user.gender", choices=GenderChoices, required=False)
     fields = serializers.SlugRelatedField(
         many=True,
@@ -126,6 +131,6 @@ class LawyerPublicSerializer(serializers.ModelSerializer):
     class Meta:
         model = LawyerProfile
         fields = [
-            "id", "user_id", "first_name", "last_name", "fields", "city",
+            "id", "user_id", "first_name", "last_name", "fields", "county",
             "license_number", "picture", "years_of_experience", "average_rating", "verified", "gender"
         ]

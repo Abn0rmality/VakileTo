@@ -37,3 +37,11 @@ def get_until_time(ticket):
         parts.append(f"{minutes} minute{'s' if minutes != 1 else ''}")
 
     return ", ".join(parts) or "Less than a minute"
+
+
+
+class SingletonClass(type):
+  def __call__(cls):
+    if not hasattr(cls, 'instance'):
+      cls.instance = super(SingletonClass, cls).__new__(cls)
+    return cls.instance

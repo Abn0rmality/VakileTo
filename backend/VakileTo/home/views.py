@@ -2,7 +2,7 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework.permissions import IsAdminUser
 from .signals import notify_client_if_first_lawyer_reply
-from .serializers import ArticleSerializer, TicketSerializer, TicketListSerializer, StateCitySerializer
+from .serializers import ArticleSerializer, TicketSerializer, TicketListSerializer, ProvinceWithCountiesSerializer
 from accounts.serializers import FieldCategory, FieldCategorySerializer
 from rest_framework.generics import CreateAPIView, ListAPIView, RetrieveAPIView
 from .models import Ticket, TicketAttachment, Article
@@ -13,11 +13,14 @@ from utils.helpers import TicketStatusChoices
 from django.shortcuts import get_object_or_404
 from utils.redis_messaging import redis_messenger
 from django.core.cache import cache
-from accounts.models import State
-
+from iranian_cities.models import Province
 
 
 class TicketCreateView(CreateAPIView):
+    """
+        Creates a new ticket between a client and a lawyer.
+        Client and lawyer IDs are extracted from the authenticated user session.
+    """
     serializer_class = TicketSerializer
     permission_classes = [IsAuthenticated, CanCreateTicketPermission]
 
@@ -54,6 +57,9 @@ class ArticleDetailView(RetrieveAPIView):
 
 
 class MyTicketsView(ListAPIView):
+    """
+        Returns the authenticated user's tickets (either as a client or a lawyer).
+    """
     serializer_class = TicketListSerializer
     permission_classes = [IsAuthenticated]
 
@@ -72,7 +78,15 @@ class MyTicketsView(ListAPIView):
 
 
 class TicketMessageView(APIView):
+    """
+      Handles sending and retrieving messages within a ticket thread.
+
+      - GET: Returns all messages and attachments for a ticket.
+      - POST: Sends a message or uploads a file (based on phase & permissions).
+      - DELETE: Deletes the ticket (only lawyer allowed).
+    """
     permission_classes = [IsAuthenticated, IsTicketParticipant]
+    serializer_class = TicketSerializer
 
     def get_object(self, ticket_id):
         ticket = get_object_or_404(Ticket, id=ticket_id)
@@ -144,8 +158,8 @@ class TicketMessageView(APIView):
 
 class AdvanceTicketPhaseView(APIView):
     """
-    AdvanceTicketPhaseView lets the lawyer move the ticket to the next logical phase.
-    Only allowed if the client has completed required payment (mocked for now).
+    Allows the assigned lawyer to advance the ticket to the next phase:
+    Free Chat → Legal Advice → Document Review. Requires mocked payment flags.
     """
     permission_classes = [IsAuthenticated]
 
@@ -174,6 +188,10 @@ class AdvanceTicketPhaseView(APIView):
 
 
 class UpdateTicketStatusView(APIView):
+    """
+        Allows the assigned lawyer to update the ticket status
+        (open, closed, expired, agreement).
+    """
     permission_classes = [IsAuthenticated]
 
     def post(self, request, ticket_id):
@@ -204,8 +222,8 @@ class StateCityGroupedView(APIView):
     def get(self, request):
         data = cache.get(self.CACHE_KEY)
         if not data:
-            states = State.objects.prefetch_related("cities").all()
-            serializer = StateCitySerializer(instance=states)
+            queryset = Province.objects.prefetch_related("counties").all()
+            serializer = ProvinceWithCountiesSerializer(instance=queryset, many=True)
             data = serializer.data
             cache.set(self.CACHE_KEY, data, timeout=None)
         return Response(data)

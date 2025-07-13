@@ -4,7 +4,7 @@ from django.core.validators import FileExtensionValidator
 from .managers import UserManager
 from utils.helpers import GenderChoices
 from django.core.exceptions import ValidationError
-
+from iranian_cities.models import County
 
 
 class User(AbstractBaseUser, PermissionsMixin):
@@ -46,23 +46,6 @@ class FieldCategory(models.Model):
 
 
 
-class State(models.Model):
-    name = models.CharField(max_length=100, unique=True)
-
-    def __str__(self):
-        return self.name
-
-
-class City(models.Model):
-    name = models.CharField(max_length=100)
-    state = models.ForeignKey(State, on_delete=models.CASCADE, related_name="cities")
-
-    class Meta:
-        unique_together = ("name", "state")
-
-    def __str__(self):
-        return f"{self.name}, {self.state.name}"
-
 
 class BaseProfile(models.Model):
     bio = models.TextField(max_length=1000, blank=True, null=True)
@@ -77,7 +60,7 @@ class LawyerProfile(BaseProfile):
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="lawyer_profile")
     fields = models.ManyToManyField(FieldCategory, related_name="lawyers", blank=True)
     years_of_experience = models.PositiveIntegerField(blank=True, null=True)
-    city = models.ForeignKey(City, on_delete=models.SET_NULL, null=True, related_name="lawyers")
+    county = models.ForeignKey(County, on_delete=models.SET_NULL, null=True, related_name="lawyers")
     average_rating = models.FloatField(default=1)
     picture = models.ImageField(upload_to="pfps/", blank=True, null=True,
     validators=[FileExtensionValidator(allowed_extensions=['jpg', 'jpeg', 'png'])])
@@ -92,7 +75,7 @@ class LawyerProfile(BaseProfile):
 
 class ClientProfile(BaseProfile):
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="client_profile")
-    city = models.ForeignKey(City, on_delete=models.SET_NULL, null=True, related_name="clients")
+    county = models.ForeignKey(County, on_delete=models.SET_NULL, null=True, related_name="clients")
 
     def __str__(self):
         return f"ClientProfile: {self.user.first_name} {self.user.last_name}"

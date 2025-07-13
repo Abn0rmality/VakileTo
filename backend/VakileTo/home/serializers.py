@@ -1,7 +1,8 @@
 from rest_framework import serializers
 from .models import Article
 from .models import Ticket, Notifications
-from django.utils.timezone import now
+from iranian_cities.models import County, Province
+
 
 class ArticleSerializer(serializers.ModelSerializer):
     author = serializers.StringRelatedField()
@@ -36,14 +37,16 @@ class NotificationSerializer(serializers.ModelSerializer):
 
 
 
-class StateCitySerializer(serializers.Serializer):
-    def to_representation(self, instance):
-        """
-        Custom representation:
-        Groups cities under their states.
-        """
-        data = {}
-        for state in instance:
-            city_names = [city.name for city in state.cities.all()]
-            data[state.name] = city_names
-        return data
+class CountySerializer(serializers.ModelSerializer):
+    """Serializer for listing counties with their basic details."""
+    class Meta:
+        model = County
+        fields = ("id", "name", "province")
+
+
+class ProvinceWithCountiesSerializer(serializers.ModelSerializer):
+    """Serializer for listing provinces along with their counties."""
+    counties = CountySerializer(many=True, read_only=True)
+    class Meta:
+        model = Province
+        fields = ("id", "name", "counties")

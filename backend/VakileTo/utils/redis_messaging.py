@@ -4,12 +4,13 @@ from django.utils.timezone import now
 import pytz
 from utils.helpers import get_until_time
 from home.models import TicketAttachment
+from .helpers import SingletonClass
 
 
 redis_client = redis.StrictRedis(host='localhost', port=6379, db=0, decode_responses=True)
 
 
-class RedisTicketMessenger:
+class RedisTicketMessenger():
     @staticmethod
     def get_key(ticket_id):
         return f"ticket:{ticket_id}:messages"

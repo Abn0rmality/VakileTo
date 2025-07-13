@@ -6,7 +6,7 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework import status
 from .serializers import UserRegisterSerializer, ClientProfileSerializer, LawyerProfileSerializer, LawyerPublicSerializer
 from utils.helpers import setup_otp_code
-from accounts.models import User, LawyerProfile, City, FieldCategory
+from accounts.models import User, LawyerProfile, FieldCategory
 from django.db.models import Q
 
 
@@ -19,6 +19,9 @@ class UserRegisterView(APIView):
     serializer_class = UserRegisterSerializer
     permission_classes = (IsNotAuthenticated,)
 
+    def get(self, request):
+        return Response({"message":"salam"})
+
     def post(self, request):
         serializer = self.serializer_class(data=request.POST)
         if serializer.is_valid():
@@ -28,6 +31,7 @@ class UserRegisterView(APIView):
             otp = setup_otp_code(request)
             # sms service goes here.
             return Response({"temp_msg": f"{otp}"}, status=status.HTTP_201_CREATED)
+        print(serializer.errors)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
 
@@ -115,20 +119,20 @@ class LawyerProfileListView(ListAPIView):
     """
     LawyerProfileListView lists all public lawyer profiles with search & filter options.
     This class contains the following methods:
-    - `get`: Supports filtering by city, field, name, and experience range via query params.
+    - `get`: Supports filtering by county, field, name, and experience range via query params.
     """
     serializer_class = LawyerPublicSerializer
 
     def get_queryset(self):
-        queryset = LawyerProfile.objects.select_related("user", "city").prefetch_related("fields").all()
+        queryset = LawyerProfile.objects.select_related("user", "county").prefetch_related("fields").all()
         request = self.request
-        city = request.GET.get("city")
+        city = request.GET.get("county")
         field = request.GET.get("field")
         name = request.GET.get("name")
         experience = request.GET.get("experience")  # expects values like: "0-1", "1-4"
 
         if city:
-            queryset = queryset.filter(city__name__icontains=city)
+            queryset = queryset.filter(county__name__icontains=city)
 
         if field:
             queryset = queryset.filter(fields__name__icontains=field)

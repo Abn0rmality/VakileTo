@@ -103,7 +103,7 @@ export default function OtpConfirmPage() {
                 "کد وارد شده صحیح نیست یا منقضی شده است.";
             setError(errorMessage);
         } finally {
-            setLoading(false);
+            setLoading(false)
         }
     };
 

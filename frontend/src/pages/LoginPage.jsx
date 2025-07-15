@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { sendLoginOtp } from "../api/authApi";
+import { loginUser } from "../api/authApi";
 
 const PRIMARY_COLOR = "#346ED1";
 const BORDER_COLOR = "#BCBCBC";
@@ -32,7 +32,7 @@ export default function LoginPage() {
         setLoading(true);
         setError("");
         try {
-            await sendLoginOtp(value);
+            await loginUser(value);
             navigate("/otp-confirm", { state: { phone_num: value, fromLogin: true } });
         } catch (err) {
             setError(err?.message || "خطا در ارسال کد ورود");

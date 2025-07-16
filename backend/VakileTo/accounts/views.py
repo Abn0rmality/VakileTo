@@ -8,8 +8,12 @@ from .serializers import UserRegisterSerializer, ClientProfileSerializer, Lawyer
 from utils.helpers import setup_otp_code
 from accounts.models import User, LawyerProfile, FieldCategory
 from django.db.models import Q
+from django.views.decorators.csrf import ensure_csrf_cookie
+from django.utils.decorators import method_decorator
 
 
+
+@method_decorator(ensure_csrf_cookie, name='dispatch')
 class UserRegisterView(APIView):
     """
     UserRegisterView handles the initial step of user registration.
@@ -19,8 +23,6 @@ class UserRegisterView(APIView):
     serializer_class = UserRegisterSerializer
     permission_classes = (IsNotAuthenticated,)
 
-    def get(self, request):
-        return Response({"message":"salam"})
 
     def post(self, request):
         serializer = self.serializer_class(data=request.POST)
@@ -29,12 +31,15 @@ class UserRegisterView(APIView):
             request.session["user"] = serializer.validated_data
             request.session["auth_action"] = "register"
             otp = setup_otp_code(request)
+            print(otp)
             # sms service goes here.
             return Response({"temp_msg": f"{otp}"}, status=status.HTTP_201_CREATED)
         print(serializer.errors)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
 
+
+@method_decorator(ensure_csrf_cookie, name='dispatch')
 class LoginView(APIView):
     """
     LoginView handles the start of the login process using a phone number.
@@ -54,12 +59,14 @@ class LoginView(APIView):
             return Response({"detail": "User not found."}, status=404)
 
         otp = setup_otp_code(request)
+        print(otp)
         request.session.flush()
         request.session["otp"] = otp
         request.session["phone_num"] = phone
         request.session["auth_action"] = "login"
         # Send SMS here...
         print(f"[DEBUG] OTP for {phone} is {otp}")
+        print(request.session["phone_num"])
         return Response({"detail": f"OTP sent successfully: {otp}"}, status=status.HTTP_200_OK)
 
 
@@ -70,9 +77,12 @@ class OtpConfirmView(APIView):
     This class contains the following methods:
     - `post`: Validates OTP and either creates a new user or returns access tokens.
     """
-    permission_classes = [HasOTPData]
+
 
     def post(self, request):
+        print("SESSION:", request.session.items())
+        print("HEADERS:", request.headers)
+
         action = request.session.get("auth_action")
         otp, code = str(request.session.get("otp")), str(request.POST.get("code"))
 
@@ -174,6 +184,7 @@ class MyProfileView(RetrieveUpdateAPIView):
     """
     permission_classes = [IsAuthenticated]
 
+    
     def get_object(self):
         user = self.request.user
         return user.lawyer_profile if user.is_lawyer else user.client_profile

@@ -11,7 +11,7 @@ from datetime import timedelta
 class Ticket(models.Model):
     client = models.ForeignKey(ClientProfile, on_delete=models.CASCADE, related_name="client_tickets")
     lawyer = models.ForeignKey(LawyerProfile, on_delete=models.CASCADE, related_name="lawyer_tickets")
-    status = models.CharField(max_length=20, choices=TicketStatusChoices, default="open")
+    status = models.CharField(max_length=20, choices=TicketStatusChoices, default="pending")
     phase = models.CharField(choices=PHASE_CHOICES, default="FREE_CHAT", max_length=20)
     accepted_by_lawyer = models.BooleanField(default=False)
 

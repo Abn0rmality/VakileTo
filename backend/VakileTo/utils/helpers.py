@@ -4,7 +4,7 @@ from django.utils.timezone import now
 
 
 GenderChoices = (('MALE', 'MALE'), ('FEMALE', 'FEMALE'))
-TicketStatusChoices = ( ("open", "Open"), ("closed", "Closed"), ("expired", "Expired"), ("agreement", "Agreement") )
+TicketStatusChoices = ( ("open", "Open"), ("closed", "Closed"), ("expired", "Expired"), ("pending", "Pending") )
 PHASE_CHOICES = [
     ("FREE_CHAT", "Free Chat"),
     ("LEGAL_ADVICE", "Legal Advice"),
@@ -41,7 +41,7 @@ def get_until_time(ticket):
 
 
 class SingletonClass(type):
-  def __call__(cls):
-    if not hasattr(cls, 'instance'):
-      cls.instance = super(SingletonClass, cls).__new__(cls)
-    return cls.instance
+    def __call__(cls, *args, **kwargs):
+        if not hasattr(cls, '_instance'):
+            cls._instance = super(SingletonClass, cls).__call__(*args, **kwargs)
+        return cls._instance

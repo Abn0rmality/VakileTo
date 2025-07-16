@@ -8,12 +8,24 @@ from rest_framework.generics import CreateAPIView, ListAPIView, RetrieveAPIView
 from .models import Ticket, TicketAttachment, Article
 from rest_framework.permissions import IsAuthenticated
 from rest_framework import status
-from utils.permissions import CanCreateTicketPermission, IsTicketParticipant
+from utils.permissions import CanCreateTicketPermission, IsTicketParticipant, AcceptedByLawyerPermission
 from utils.helpers import TicketStatusChoices
 from django.shortcuts import get_object_or_404
 from utils.redis_messaging import redis_messenger
 from django.core.cache import cache
 from iranian_cities.models import Province
+from django.http import JsonResponse
+from django.views.decorators.csrf import ensure_csrf_cookie
+
+
+@ensure_csrf_cookie
+def get_csrf_token(request):
+    print({
+        "cookies": request.COOKIES,
+        "session": dict(request.session)
+    })
+    return JsonResponse({"message": "CSRF cookie set."})
+
 
 
 class TicketCreateView(CreateAPIView):
@@ -85,11 +97,17 @@ class TicketMessageView(APIView):
       - POST: Sends a message or uploads a file (based on phase & permissions).
       - DELETE: Deletes the ticket (only lawyer allowed).
     """
-    permission_classes = [IsAuthenticated, IsTicketParticipant]
+    permission_classes = [IsAuthenticated, IsTicketParticipant, AcceptedByLawyerPermission]
     serializer_class = TicketSerializer
 
     def get_object(self, ticket_id):
         ticket = get_object_or_404(Ticket, id=ticket_id)
+        # Auto-accept by lawyer when opened
+        if self.request.user.is_lawyer and ticket.lawyer == self.request.user.lawyer_profile:
+            if not ticket.accepted_by_lawyer:
+                ticket.accepted_by_lawyer = True
+                ticket.status = "open"
+                ticket.save(update_fields=["accepted_by_lawyer", "status"]) # avoid mass transaction
         self.check_object_permissions(self.request, ticket)
         return ticket
 
@@ -161,7 +179,7 @@ class AdvanceTicketPhaseView(APIView):
     Allows the assigned lawyer to advance the ticket to the next phase:
     Free Chat → Legal Advice → Document Review. Requires mocked payment flags.
     """
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, AcceptedByLawyerPermission]
 
     def post(self, request, ticket_id):
         ticket = get_object_or_404(Ticket, id=ticket_id)
@@ -192,7 +210,7 @@ class UpdateTicketStatusView(APIView):
         Allows the assigned lawyer to update the ticket status
         (open, closed, expired, agreement).
     """
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, AcceptedByLawyerPermission]
 
     def post(self, request, ticket_id):
         ticket = get_object_or_404(Ticket, id=ticket_id)
@@ -218,6 +236,7 @@ class StateCityGroupedView(APIView):
     Data is cached permanently after the first request.
     """
     CACHE_KEY = "state_city_grouped"
+    serializer_class = ProvinceWithCountiesSerializer
 
     def get(self, request):
         data = cache.get(self.CACHE_KEY)

@@ -3,6 +3,8 @@ from rest_framework.exceptions import ValidationError
 from django.shortcuts import get_object_or_404
 from home.models import Ticket
 from accounts.models import LawyerProfile
+from rest_framework.exceptions import PermissionDenied
+
 
 
 class IsNotAuthenticated(BasePermission):
@@ -11,18 +13,23 @@ class IsNotAuthenticated(BasePermission):
         return False if request.user.is_authenticated else True
 
 
+
 class HasOTPData(BasePermission):
     message = "No OTP session found. Please try again."
 
     def has_permission(self, request, view):
-        return (
+        if (
             request.session.get("otp") and
             request.session.get("auth_action") and
             (
                 request.session.get("user") or
                 request.session.get("phone_num")
             )
-        )
+        ):
+            return True
+        print("AAAAAAAAAAAAAA")
+        raise PermissionDenied(detail=self.message)
+
 
 
 
@@ -62,3 +69,13 @@ class IsTicketParticipant(BasePermission):
     def has_object_permission(self, request, view, obj):
         user_profile = getattr(request.user, "client_profile", None) or getattr(request.user, "lawyer_profile", None)
         return user_profile == obj.client or user_profile == obj.lawyer
+
+
+
+class AcceptedByLawyerPermission(BasePermission):
+    message = "This ticket has not been approved by the lawyer yet."
+
+    def has_object_permission(self, request, view, obj):
+        if not request.user.is_lawyer:
+            return obj.accepted_by_lawyer
+        return True

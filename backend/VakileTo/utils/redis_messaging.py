@@ -10,7 +10,7 @@ from .helpers import SingletonClass
 redis_client = redis.StrictRedis(host='localhost', port=6379, db=0, decode_responses=True)
 
 
-class RedisTicketMessenger():
+class RedisTicketMessenger(metaclass=SingletonClass):
     @staticmethod
     def get_key(ticket_id):
         return f"ticket:{ticket_id}:messages"

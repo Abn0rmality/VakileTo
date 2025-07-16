@@ -1,29 +1,31 @@
-from django.db.models.signals import post_save
+from django.db.models.signals import post_save, pre_save
 from django.dispatch import receiver
 from utils.redis_messaging import redis_messenger
-from .models import Ticket
-from .models import Notifications
+from .models import Ticket, Notifications
 from django.contrib.auth import get_user_model
+from django.db import transaction
 
 User = get_user_model()
+_old_ticket_state = {}
 
 
 def check_notif_limit(user):
-    if Notifications.objects.filter(user=user).count() >= 5:
+    if Notifications.objects.filter(user=user).count() >= 10:
         Notifications.objects.filter(user=user).order_by('created').first().delete()
 
 
 
-@receiver(post_save, sender=Ticket)
-def notify_lawyer_on_ticket_creation(sender, instance, created, **kwargs):
-    if created:
-        check_notif_limit(instance.lawyer.user)
-        Notifications.objects.create(
-            user=instance.lawyer.user,
-            desc=f"یک موکل جدید یک تیکت برای شما باز کرده است."
-        )
-
-
+@receiver(pre_save, sender=Ticket)
+def capture_old_ticket_state(sender, instance, **kwargs):
+    if instance.pk:
+        try:
+            old_ticket = Ticket.objects.get(pk=instance.pk)
+            _old_ticket_state[instance.pk] = {
+                "phase": old_ticket.phase,
+                "status": old_ticket.status,
+            }
+        except Ticket.DoesNotExist:
+            pass
 
 
 def notify_client_if_first_lawyer_reply(ticket, user):
@@ -31,5 +33,35 @@ def notify_client_if_first_lawyer_reply(ticket, user):
     redis_messenger.mark_lawyer_notified(ticket.id)
     Notifications.objects.create(
         user=ticket.client.user,
-        desc="وکیل پاسخ اولیه خود را به تیکت شما ارسال کرده است."
+        desc="The lawyer has sent their first response to your ticket."
+    )
+
+
+@receiver(post_save, sender=Ticket)
+def notify_ticket_updates(sender, instance, created, **kwargs):
+    if created:
+        check_notif_limit(instance.lawyer.user)
+        Notifications.objects.create(
+            user=instance.lawyer.user,
+            desc="A new client has opened a ticket for you."
         )
+        return
+
+    old = _old_ticket_state.pop(instance.pk, {})
+    old_phase = old.get("phase")
+    old_status = old.get("status")
+
+    if old_phase and old_phase != instance.phase:
+        check_notif_limit(instance.client.user)
+        Notifications.objects.create(
+            user=instance.client.user,
+            desc=f"Your ticket has moved to the '{instance.get_phase_display()}' phase."
+        )
+
+    if old_status and old_status != instance.status:
+        check_notif_limit(instance.client.user)
+        Notifications.objects.create(
+            user=instance.client.user,
+            desc=f"The status of your ticket changed to '{instance.get_status_display()}'."
+        )
+

@@ -4,16 +4,16 @@ from rest_framework.permissions import IsAuthenticated
 from utils.permissions import HasOTPData, IsNotAuthenticated
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework import status
-from .serializers import UserRegisterSerializer, ClientProfileSerializer, LawyerProfileSerializer, LawyerPublicSerializer
-from utils.helpers import setup_otp_code
+from .serializers import UserRegisterSerializer, ClientProfileSerializer, LawyerProfileSerializer, LawyerPublicSerializer, LawyerDetailedSerializer
+from utils.helpers import store_otp, delete_otp, get_otp_data
 from accounts.models import User, LawyerProfile, FieldCategory
 from django.db.models import Q
-from django.views.decorators.csrf import ensure_csrf_cookie
-from django.utils.decorators import method_decorator
+import random
+from django.shortcuts import get_object_or_404
 
 
 
-@method_decorator(ensure_csrf_cookie, name='dispatch')
+
 class UserRegisterView(APIView):
     """
     UserRegisterView handles the initial step of user registration.
@@ -23,23 +23,18 @@ class UserRegisterView(APIView):
     serializer_class = UserRegisterSerializer
     permission_classes = (IsNotAuthenticated,)
 
-
     def post(self, request):
         serializer = self.serializer_class(data=request.POST)
         if serializer.is_valid():
-            request.session.flush()
-            request.session["user"] = serializer.validated_data
-            request.session["auth_action"] = "register"
-            otp = setup_otp_code(request)
-            print(otp)
-            # sms service goes here.
-            return Response({"temp_msg": f"{otp}"}, status=status.HTTP_201_CREATED)
-        print(serializer.errors)
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+            phone = serializer.validated_data["phone_num"]
+            otp = str(random.randint(100000, 999999))
+            store_otp(phone, otp, "register", serializer.validated_data)
+            print(f"[DEBUG] OTP for {phone}: {otp}")
+            return Response({"detail": "OTP sent successfully."}, status=201)
+        return Response(serializer.errors, status=400)
 
 
 
-@method_decorator(ensure_csrf_cookie, name='dispatch')
 class LoginView(APIView):
     """
     LoginView handles the start of the login process using a phone number.
@@ -51,23 +46,13 @@ class LoginView(APIView):
     def post(self, request):
         phone = request.data.get("phone_num")
         if not phone:
-            return Response({"detail": "Phone number is required."}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({"detail": "Phone number is required."}, status=400)
 
-        try:
-            user = User.objects.get(phone_num=phone)
-        except User.DoesNotExist:
-            return Response({"detail": "User not found."}, status=404)
-
-        otp = setup_otp_code(request)
-        print(otp)
-        request.session.flush()
-        request.session["otp"] = otp
-        request.session["phone_num"] = phone
-        request.session["auth_action"] = "login"
-        # Send SMS here...
-        print(f"[DEBUG] OTP for {phone} is {otp}")
-        print(request.session["phone_num"])
-        return Response({"detail": f"OTP sent successfully: {otp}"}, status=status.HTTP_200_OK)
+        user = get_object_or_404(User, phone_num=phone)
+        otp = str(random.randint(100000, 999999))
+        store_otp(phone, otp, "login")
+        print(f"[DEBUG] OTP for {phone}: {otp}")
+        return Response({"detail": "OTP sent successfully."}, status=200)
 
 
 
@@ -78,50 +63,40 @@ class OtpConfirmView(APIView):
     - `post`: Validates OTP and either creates a new user or returns access tokens.
     """
 
-
     def post(self, request):
-        print("SESSION:", request.session.items())
-        print("HEADERS:", request.headers)
+        phone = request.data.get("phone_num")
+        code = str(request.data.get("code"))
+        otp_data = get_otp_data(phone)
 
-        action = request.session.get("auth_action")
-        otp, code = str(request.session.get("otp")), str(request.POST.get("code"))
+        if not otp_data:
+            return Response({"detail": "OTP expired or not found."}, status=400)
 
-        # registration otp check
+        if code != otp_data["otp"]:
+            return Response({"detail": "Incorrect OTP."}, status=400)
+
+        action = otp_data["action"]
+
         if action == "register":
-            user_data = request.session.get("user")
-            if not code:
-                return Response({"message": "Code parameter cannot be empty."}, status=status.HTTP_400_BAD_REQUEST)
-            if code == otp:
-                if user_data["is_lawyer"] is True:
-                    user = User.objects.create_lawyer(**user_data)
-                else:
-                    user = User.objects.create_user(**user_data)
-                refresh = RefreshToken.for_user(user)
-                request.session.flush()
-                return Response({"access": str(refresh.access_token), "refresh": str(refresh),}, status=status.HTTP_201_CREATED)
-            return Response({"message": "Code does not match otp."}, status=status.HTTP_400_BAD_REQUEST)
+            user_data = otp_data["user_data"]
+            if user_data["is_lawyer"]:
+                user = User.objects.create_lawyer(**user_data)
+            else:
+                user = User.objects.create_user(**user_data)
 
-        # login otp check
-        if action == "login":
-            phone = request.session.get("phone_num")
-            if not (code and otp and phone):
-                return Response({"detail": "Session expired or invalid."}, status=status.HTTP_400_BAD_REQUEST)
-            if str(code) != str(otp):
-                return Response({"detail": "Incorrect OTP."}, status=status.HTTP_400_BAD_REQUEST)
-            try:
-                user = User.objects.get(phone_num=phone)
-            except User.DoesNotExist:
-                return Response({"detail": "User does not exist."}, status=status.HTTP_404_NOT_FOUND)
-            refresh = RefreshToken.for_user(user)
-            request.session.flush()
+        elif action == "login":
+            user = get_object_or_404(User, phone_num=phone)
 
-            return Response({
-                "access": str(refresh.access_token),
-                "refresh": str(refresh),
-            }, status=200)
+        else:
+            return Response({"detail": "Invalid OTP action."}, status=400)
 
-        return Response({"message": "No sessions found, please retry registration process."},
-                        status=status.HTTP_400_BAD_REQUEST)
+        refresh = RefreshToken.for_user(user)
+        delete_otp(phone)
+
+        return Response({
+            "access": str(refresh.access_token),
+            "refresh": str(refresh),
+        }, status=200)
+
 
 
 
@@ -170,7 +145,7 @@ class LawyerProfileDetailView(RetrieveAPIView):
     - `get`: Retrieve a single lawyer profile using its ID.
     """
     queryset = LawyerProfile.objects.all()
-    serializer_class = LawyerPublicSerializer
+    serializer_class = LawyerDetailedSerializer
     lookup_field = "id"
 
 

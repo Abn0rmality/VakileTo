@@ -81,22 +81,3 @@ class ClientProfile(BaseProfile):
         return f"ClientProfile: {self.user.first_name} {self.user.last_name}"
 
 
-
-
-
-class Rating(models.Model):
-    client = models.ForeignKey(ClientProfile, on_delete=models.CASCADE, related_name="given_ratings")
-    lawyer = models.ForeignKey(LawyerProfile, on_delete=models.CASCADE, related_name="received_ratings")
-    score = models.IntegerField()
-    review = models.TextField(blank=True)
-    created_at = models.DateTimeField(auto_now_add=True)
-
-    def clean(self):
-        if not (1 <= self.score <= 5):
-            raise ValidationError("Rating must be between 1 and 5.")
-
-    def __str__(self):
-        return f"{self.client} → {self.lawyer} ({self.score})"
-
-
-

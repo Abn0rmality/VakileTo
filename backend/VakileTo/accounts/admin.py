@@ -2,7 +2,7 @@ from django import forms
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 from django.contrib.auth.models import Group
-from .models import User, LawyerProfile, ClientProfile, FieldCategory, Rating
+from .models import User, LawyerProfile, ClientProfile, FieldCategory
 
 
 class UserCreationForm(forms.ModelForm):
@@ -115,12 +115,5 @@ class FieldCategoryAdmin(admin.ModelAdmin):
     search_fields = ("name",)
 
 
-
-@admin.register(Rating)
-class RatingAdmin(admin.ModelAdmin):
-    list_display = ("client", "lawyer", "score", "created_at")
-    list_filter = ("score",)
-    search_fields = ("client__first_name", "lawyer__first_name", "review")
-    readonly_fields = ("created_at",)
 
 

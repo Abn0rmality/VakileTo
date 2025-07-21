@@ -1,6 +1,6 @@
 import random
 from django.utils.timezone import now
-
+from django.core.cache import cache
 
 
 GenderChoices = (('MALE', 'MALE'), ('FEMALE', 'FEMALE'))
@@ -12,10 +12,22 @@ PHASE_CHOICES = [
 ]
 
 
-def setup_otp_code(request):
-    random_code = random.randint(100000, 999999)
-    request.session["otp"] = random_code
-    return random_code
+OTP_EXPIRATION_SECONDS = 300  # 5 minutes
+
+def store_otp(phone, otp, action, user_data=None):
+    cache.set(f"otp:{phone}", {
+        "otp": otp,
+        "action": action,
+        "user_data": user_data
+    }, timeout=OTP_EXPIRATION_SECONDS)
+
+
+def get_otp_data(phone):
+    return cache.get(f"otp:{phone}")
+
+
+def delete_otp(phone):
+    cache.delete(f"otp:{phone}")
 
 
 def get_until_time(ticket):

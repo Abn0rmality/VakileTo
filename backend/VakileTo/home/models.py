@@ -52,6 +52,40 @@ class TicketAttachment(models.Model):
 
 
 
+class Project(models.Model):
+    """
+    Represents a completed ticket (i.e. a project) that went beyond FREE_CHAT and was closed.
+    """
+    client = models.ForeignKey(ClientProfile, on_delete=models.CASCADE, related_name="projects")
+    lawyer = models.ForeignKey(LawyerProfile, on_delete=models.CASCADE, related_name="projects")
+    closed_phase = models.CharField(choices=PHASE_CHOICES, max_length=20)
+    ticket_id = models.PositiveIntegerField()  # For reference
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"Project from Ticket #{self.ticket_id} - {self.client.user.last_name} & {self.lawyer.user.last_name}"
+
+
+
+class Rating(models.Model):
+    """
+    Stores a rating for a completed Project (1:1). Avoids redundancy by referencing Project only.
+    """
+    project = models.OneToOneField(Project, on_delete=models.CASCADE, related_name="rating")
+    score = models.IntegerField()
+    review = models.TextField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def clean(self):
+        if not (1 <= self.score <= 5):
+            raise ValidationError("Rating must be between 1 and 5.")
+
+    def __str__(self):
+        return f"Rating for Project #{self.project.id} ({self.score})"
+
+
+
+
 class Article(models.Model):
     author = models.ForeignKey(User, on_delete=models.CASCADE, limit_choices_to={'is_admin': True})
     title = models.CharField(max_length=200)

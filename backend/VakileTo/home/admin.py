@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import Ticket, TicketAttachment, Article, Notifications
+from .models import Ticket, TicketAttachment, Article, Notifications, Project, Rating
 
 
 
@@ -35,3 +35,21 @@ class NotificationAdmin(admin.ModelAdmin):
     list_display = ('user', 'desc', 'created')
     search_fields = ('user__phone_num', 'desc')
     list_filter = ('created',)
+
+
+
+@admin.register(Project)
+class ProjectAdmin(admin.ModelAdmin):
+    list_display = ("id", "client", "lawyer", "closed_phase", "created_at")
+    list_filter = ("closed_phase", "created_at")
+    search_fields = ("client__user__first_name", "client__user__last_name", "lawyer__user__first_name", "lawyer__user__last_name")
+    ordering = ("-created_at",)
+
+
+
+@admin.register(Rating)
+class RatingAdmin(admin.ModelAdmin):
+    list_display = ("project", "score", "created_at")
+    list_filter = ("score",)
+    search_fields = ("project__client__user__first_name", "project__lawyer__user__first_name", "review")
+    ordering = ("-created_at",)

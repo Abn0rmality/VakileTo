@@ -1,6 +1,5 @@
 from rest_framework import serializers
-from .models import Article
-from .models import Ticket, Notifications
+from .models import Ticket, Notifications, Article, Project, Rating
 from iranian_cities.models import County, Province
 
 
@@ -50,3 +49,27 @@ class ProvinceWithCountiesSerializer(serializers.ModelSerializer):
     class Meta:
         model = Province
         fields = ("id", "name", "counties")
+
+
+
+class RatingCreateSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Rating
+        fields = ["score", "review"]
+        read_only_fields = ["project"]
+
+    def validate_score(self, value):
+        if not (1 <= value <= 5):
+            raise serializers.ValidationError("Score must be between 1 and 5.")
+        return value
+
+
+
+class ProjectListSerializer(serializers.ModelSerializer):
+    lawyer = serializers.StringRelatedField()
+    client = serializers.StringRelatedField()
+    closed_phase = serializers.CharField(source="get_closed_phase_display")
+
+    class Meta:
+        model = Project
+        fields = ["id", "lawyer", "client", "closed_phase", "created_at"]

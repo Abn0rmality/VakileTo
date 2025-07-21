@@ -3,9 +3,10 @@ from rest_framework.response import Response
 from rest_framework.permissions import IsAdminUser
 from .signals import notify_client_if_first_lawyer_reply
 from .serializers import ArticleSerializer, TicketSerializer, TicketListSerializer, ProvinceWithCountiesSerializer
+from .serializers import RatingCreateSerializer, ProjectListSerializer
 from accounts.serializers import FieldCategory, FieldCategorySerializer
 from rest_framework.generics import CreateAPIView, ListAPIView, RetrieveAPIView
-from .models import Ticket, TicketAttachment, Article
+from .models import Ticket, TicketAttachment, Article, Project, Rating
 from rest_framework.permissions import IsAuthenticated
 from rest_framework import status
 from utils.permissions import CanCreateTicketPermission, IsTicketParticipant, AcceptedByLawyerPermission
@@ -14,17 +15,6 @@ from django.shortcuts import get_object_or_404
 from utils.redis_messaging import redis_messenger
 from django.core.cache import cache
 from iranian_cities.models import Province
-from django.http import JsonResponse
-from django.views.decorators.csrf import ensure_csrf_cookie
-
-
-@ensure_csrf_cookie
-def get_csrf_token(request):
-    print({
-        "cookies": request.COOKIES,
-        "session": dict(request.session)
-    })
-    return JsonResponse({"message": "CSRF cookie set."})
 
 
 
@@ -87,6 +77,7 @@ class MyTicketsView(ListAPIView):
             return Ticket.objects.filter(lawyer=lawyer_profile)
 
         return Ticket.objects.none()
+
 
 
 class TicketMessageView(APIView):
@@ -224,6 +215,17 @@ class UpdateTicketStatusView(APIView):
         if new_status not in valid_statuses:
             return Response({"detail": "Invalid status."}, status=400)
 
+        if new_status == "closed":
+            if ticket.phase != "FREE_CHAT":
+                Project.objects.create(
+                    client=ticket.client,
+                    lawyer=ticket.lawyer,
+                    closed_phase=ticket.phase,
+                    ticket_id=ticket.id,
+                )
+            ticket.delete()
+            return Response({"detail": "Ticket closed and archived into a project."})
+
         ticket.status = new_status
         ticket.save()
         return Response({"detail": f"Ticket status updated to {ticket.status}."})
@@ -263,3 +265,46 @@ class FieldGroupedView(APIView):
             data = serializer.data
             cache.set(self.CACHE_KEY, data, timeout=None)
         return Response(data)
+
+
+
+class CreateRatingView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, project_id):
+        project = get_object_or_404(Project, id=project_id)
+
+        # Ensure only the correct client can rate
+        if project.client.user != request.user:
+            return Response({"detail": "You are not authorized to rate this project."}, status=403)
+
+        # Ensure only one rating per project
+        if Rating.objects.filter(project=project).exists():
+            return Response({"detail": "This project has already been rated."}, status=400)
+
+        serializer = RatingCreateSerializer(data=request.data)
+        if serializer.is_valid():
+            serializer.save(project=project)
+            return Response(serializer.data, status=201)
+        return Response(serializer.errors, status=400)
+
+
+
+class ProjectListView(APIView):
+    """
+    Returns a list of projects for the authenticated user,
+    either as a client or a lawyer.
+    """
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        user = request.user
+        if hasattr(user, "client_profile"):
+            projects = Project.objects.filter(client=user.client_profile)
+        elif hasattr(user, "lawyer_profile"):
+            projects = Project.objects.filter(lawyer=user.lawyer_profile)
+        else:
+            return Response({"detail": "User profile not associated with a role."}, status=400)
+
+        serializer = ProjectListSerializer(projects, many=True)
+        return Response(serializer.data)

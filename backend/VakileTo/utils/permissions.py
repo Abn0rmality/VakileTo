@@ -4,6 +4,7 @@ from django.shortcuts import get_object_or_404
 from home.models import Ticket
 from accounts.models import LawyerProfile
 from rest_framework.exceptions import PermissionDenied
+from .helpers import get_otp_data
 
 
 
@@ -13,23 +14,18 @@ class IsNotAuthenticated(BasePermission):
         return False if request.user.is_authenticated else True
 
 
-
 class HasOTPData(BasePermission):
     message = "No OTP session found. Please try again."
 
     def has_permission(self, request, view):
-        if (
-            request.session.get("otp") and
-            request.session.get("auth_action") and
-            (
-                request.session.get("user") or
-                request.session.get("phone_num")
-            )
-        ):
-            return True
-        print("AAAAAAAAAAAAAA")
-        raise PermissionDenied(detail=self.message)
+        phone = request.data.get("phone_num")
+        if not phone:
+            raise PermissionDenied("Phone number required.")
 
+        otp_data = get_otp_data(phone)
+        if otp_data:
+            return True
+        raise PermissionDenied(self.message)
 
 
 

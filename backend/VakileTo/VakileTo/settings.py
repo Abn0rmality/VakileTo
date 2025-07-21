@@ -162,21 +162,24 @@ SIMPLE_JWT = {
     'BLACKLIST_AFTER_ROTATION': True,
 }
 
-
+# CORS
 CORS_ALLOW_CREDENTIALS = True
 CORS_ALLOWED_ORIGINS = [
     "http://192.168.1.7:5173",
 ]
 
+# CSRF
 CSRF_TRUSTED_ORIGINS = [
     "http://192.168.1.7:5173",
 ]
 
-
+# Cookies for dev (must be sent on HTTP)
 SESSION_COOKIE_SAMESITE = "Lax"
 SESSION_COOKIE_SECURE = False
 
 CSRF_COOKIE_SAMESITE = "Lax"
 CSRF_COOKIE_SECURE = False
 
+# Optional: keep this
 SESSION_ENGINE = "django.contrib.sessions.backends.db"
+

@@ -13,6 +13,10 @@ urlpatterns = [
     path("tickets/<int:ticket_id>/update-status/", views.UpdateTicketStatusView.as_view()),
     path('tickets/my-tickets/', views.MyTicketsView.as_view()),
 
+    path("projects/", views.ProjectListView.as_view()),
+    path("projects/<int:project_id>/rate/", views.CreateRatingView.as_view()),
+
+
     path('lists/cities/', views.StateCityGroupedView.as_view()),
     path('lists/fields/', views.FieldGroupedView.as_view()),
 

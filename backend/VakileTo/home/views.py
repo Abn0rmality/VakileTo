@@ -1,6 +1,5 @@
 from rest_framework.views import APIView
 from rest_framework.response import Response
-from rest_framework.permissions import IsAdminUser
 from .signals import notify_client_if_first_lawyer_reply
 from .serializers import ArticleSerializer, TicketSerializer, TicketListSerializer, ProvinceWithCountiesSerializer
 from .serializers import RatingCreateSerializer, ProjectListSerializer
@@ -167,7 +166,7 @@ class TicketMessageView(APIView):
 
 class AdvanceTicketPhaseView(APIView):
     """
-    Allows the assigned lawyer to advance the ticket to the next phase:
+    Allows the assigned client to advance the ticket to the next phase by paying:
     Free Chat → Legal Advice → Document Review. Requires mocked payment flags.
     """
     permission_classes = [IsAuthenticated, AcceptedByLawyerPermission]
@@ -175,24 +174,26 @@ class AdvanceTicketPhaseView(APIView):
     def post(self, request, ticket_id):
         ticket = get_object_or_404(Ticket, id=ticket_id)
 
-        if getattr(request.user, "lawyer_profile", None) != ticket.lawyer:
-            return Response({"detail": "Only the assigned lawyer can advance the ticket phase."}, status=403)
+        if getattr(request.user, "client_profile", None) != ticket.client:
+            return Response({"detail": "Only the assigned client can advance the ticket phase by paying."}, status=403)
 
         if ticket.phase == "FREE_CHAT":
-            if not ticket.paid_for_advice:
-                return Response({"detail": "Client has not paid for legal advice yet."}, status=403)
+            if ticket.paid_for_advice:
+                return Response({"detail": "Already paid for legal advice."}, status=400)
+            ticket.paid_for_advice = True
             ticket.phase = "LEGAL_ADVICE"
 
         elif ticket.phase == "LEGAL_ADVICE":
-            if not ticket.paid_for_document:
-                return Response({"detail": "Client has not paid for document review yet."}, status=403)
+            if ticket.paid_for_document:
+                return Response({"detail": "Already paid for document review."}, status=400)
+            ticket.paid_for_document = True
             ticket.phase = "DOCUMENT_REVIEW"
 
         else:
             return Response({"detail": "Ticket is already at the final phase."}, status=400)
 
         ticket.save()
-        return Response({"detail": f"Ticket phase advanced to {ticket.phase}."})
+        return Response({"detail": f"Phase advanced to {ticket.phase}. Payment registered."})
 
 
 

@@ -70,6 +70,7 @@ class BaseProfileSerializer(serializers.ModelSerializer):
     last_name = serializers.CharField(source="user.last_name", required=False)
     gender = serializers.ChoiceField(source="user.gender", choices=GenderChoices, required=False)
     birth_date = serializers.DateField(source="user.birth_date", required=False)
+    is_lawyer = serializers.BooleanField(source="user.is_lawyer", required=False)
     national_code = serializers.CharField(source="user.national_code", required=False, read_only=True)
     county_read_only = CountyReadOnlySerializer(source="county", read_only=True)
 
@@ -120,7 +121,7 @@ class LawyerProfileSerializer(BaseLawyerSerializer):
     class Meta:
         model = LawyerProfile
         fields = [
-            "id", "email", "phone_num", "first_name", "last_name", "gender", "birth_date", "national_code",
+            "id", "email", "is_lawyer", "phone_num", "first_name", "last_name", "gender", "birth_date", "national_code",
             "years_of_experience", "county", "county_read_only", "average_rating",
             "picture", "verified", "license_number", "availability_note", "bio", "created_at",
             "fields", "fields_read_only", "projects_quantity", "ratings_quantity", "projects", "ratings"
@@ -133,7 +134,7 @@ class ClientProfileSerializer(BaseProfileSerializer):
     class Meta:
         model = ClientProfile
         fields = [
-            "id", "email", "phone_num", "first_name", "last_name", "gender", "birth_date", "national_code",
+            "id", "email", "is_lawyer",  "phone_num", "first_name", "last_name", "gender", "birth_date", "national_code",
             "county", "county_read_only", "bio", "created_at"
         ]
         read_only_fields = ["created_at",]

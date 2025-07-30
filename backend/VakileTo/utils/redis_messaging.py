@@ -7,7 +7,7 @@ from home.models import TicketAttachment
 from .helpers import SingletonClass
 
 
-redis_client = redis.StrictRedis(host='localhost', port=6379, db=0, decode_responses=True)
+redis_client = redis.Redis.from_url("redis://default:fVujJx250911wr08qNtq8pK9vZKDf1sz@redis-16030.c250.eu-central-1-1.ec2.redns.redis-cloud.com:16030")
 
 
 class RedisTicketMessenger(metaclass=SingletonClass):

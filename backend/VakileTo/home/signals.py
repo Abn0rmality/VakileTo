@@ -1,9 +1,10 @@
 from django.db.models.signals import post_save, pre_save
 from django.dispatch import receiver
 from utils.redis_messaging import redis_messenger
-from .models import Ticket, Notifications
+from .models import Ticket, Notifications, Rating
 from django.contrib.auth import get_user_model
-from django.db import transaction
+from django.db.models import Avg
+
 
 User = get_user_model()
 _old_ticket_state = {}
@@ -52,9 +53,9 @@ def notify_ticket_updates(sender, instance, created, **kwargs):
     old_status = old.get("status")
 
     if old_phase and old_phase != instance.phase:
-        check_notif_limit(instance.client.user)
+        check_notif_limit(instance.lawyer.user)
         Notifications.objects.create(
-            user=instance.client.user,
+            user=instance.lawyer.user,
             desc=f"Your ticket has moved to the '{instance.get_phase_display()}' phase."
         )
 
@@ -65,3 +66,12 @@ def notify_ticket_updates(sender, instance, created, **kwargs):
             desc=f"The status of your ticket changed to '{instance.get_status_display()}'."
         )
 
+
+
+# Automatically update lawyer's average rating when a new rating is saved
+@receiver(post_save, sender=Rating)
+def update_lawyer_average_rating(sender, instance, **kwargs):
+    lawyer = instance.project.lawyer
+    avg = Rating.objects.filter(project__lawyer=lawyer).aggregate(avg=Avg("score"))["avg"] or 0
+    lawyer.average_rating = round(avg, 2)
+    lawyer.save()

@@ -132,7 +132,7 @@ SESSION_COOKIE_AGE = 360
 CACHES = {
     "default": {
         "BACKEND": "django_redis.cache.RedisCache",
-        "LOCATION": "redis://127.0.0.1:6379",
+        "LOCATION": "redis://default:fVujJx250911wr08qNtq8pK9vZKDf1sz@redis-16030.c250.eu-central-1-1.ec2.redns.redis-cloud.com:16030",
         "OPTIONS": {
             "CLIENT_CLASS": "django_redis.client.DefaultClient",
         }
@@ -151,6 +151,7 @@ REST_FRAMEWORK = {
         'rest_framework.throttling.ScopedRateThrottle'
     ],
 
+
     'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
 
 }
@@ -161,25 +162,12 @@ SIMPLE_JWT = {
     'ROTATE_REFRESH_TOKENS': True,
     'BLACKLIST_AFTER_ROTATION': True,
 }
-
 # CORS
 CORS_ALLOW_CREDENTIALS = True
 CORS_ALLOWED_ORIGINS = [
-    "http://192.168.1.7:5173",
+    "http://192.168.100.1:5173",
+    "http://localhost:5173",
 ]
 
-# CSRF
-CSRF_TRUSTED_ORIGINS = [
-    "http://192.168.1.7:5173",
-]
-
-# Cookies for dev (must be sent on HTTP)
-SESSION_COOKIE_SAMESITE = "Lax"
-SESSION_COOKIE_SECURE = False
-
-CSRF_COOKIE_SAMESITE = "Lax"
-CSRF_COOKIE_SECURE = False
-
-# Optional: keep this
+# Sessions
 SESSION_ENGINE = "django.contrib.sessions.backends.db"
-

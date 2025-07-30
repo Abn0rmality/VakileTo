@@ -2,6 +2,7 @@ from rest_framework.views import Response, APIView
 from rest_framework.generics import RetrieveUpdateAPIView, RetrieveAPIView, ListAPIView
 from rest_framework.permissions import IsAuthenticated
 from utils.permissions import HasOTPData, IsNotAuthenticated
+from utils.paginations import LawyerProfilePagination
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework import status
 from .serializers import UserRegisterSerializer, ClientProfileSerializer, LawyerProfileSerializer, LawyerPublicSerializer, LawyerDetailedSerializer
@@ -24,6 +25,7 @@ class UserRegisterView(APIView):
     permission_classes = (IsNotAuthenticated,)
 
     def post(self, request):
+        print(request.user.is_authenticated)
         serializer = self.serializer_class(data=request.POST)
         if serializer.is_valid():
             phone = serializer.validated_data["phone_num"]
@@ -71,6 +73,8 @@ class OtpConfirmView(APIView):
         if not otp_data:
             return Response({"detail": "OTP expired or not found."}, status=400)
 
+        print(code)
+
         if code != otp_data["otp"]:
             return Response({"detail": "Incorrect OTP."}, status=400)
 
@@ -103,21 +107,32 @@ class OtpConfirmView(APIView):
 class LawyerProfileListView(ListAPIView):
     """
     LawyerProfileListView lists all public lawyer profiles with search & filter options.
-    This class contains the following methods:
-    - `get`: Supports filtering by county, field, name, and experience range via query params.
+    - `county`: filter by county name (partial match)
+    - `province`: filter by province name (partial match)
+    - `field`: filter by field name (partial match)
+    - `name`: filter by lawyer first or last name
+    - `experience`: range filter like "0-1", "2-5"
+    - `sort`: set to 'rating' to sort by average rating descending
     """
     serializer_class = LawyerPublicSerializer
+    pagination_class = LawyerProfilePagination
 
     def get_queryset(self):
-        queryset = LawyerProfile.objects.select_related("user", "county").prefetch_related("fields").all()
+        queryset = LawyerProfile.objects.select_related("user", "county__province").prefetch_related("fields").all()
         request = self.request
-        city = request.GET.get("county")
+
+        county = request.GET.get("county")
+        province = request.GET.get("province")
         field = request.GET.get("field")
         name = request.GET.get("name")
-        experience = request.GET.get("experience")  # expects values like: "0-1", "1-4"
+        experience = request.GET.get("experience")
+        sort = request.GET.get("sort")
 
-        if city:
-            queryset = queryset.filter(county__name__icontains=city)
+        if county:
+            queryset = queryset.filter(county__name__icontains=county)
+
+        if province:
+            queryset = queryset.filter(county__province__name__icontains=province)
 
         if field:
             queryset = queryset.filter(fields__name__icontains=field)
@@ -132,10 +147,12 @@ class LawyerProfileListView(ListAPIView):
                 min_exp, max_exp = map(int, experience.split("-"))
                 queryset = queryset.filter(years_of_experience__gte=min_exp, years_of_experience__lt=max_exp)
             except ValueError:
-                pass  # silently ignores
+                pass
+
+        if sort == "rating":
+            queryset = queryset.order_by("-average_rating")
 
         return queryset.distinct()
-
 
 
 class LawyerProfileDetailView(RetrieveAPIView):

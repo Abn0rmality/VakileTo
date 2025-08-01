@@ -15,11 +15,13 @@ PHASE_CHOICES = [
 OTP_EXPIRATION_SECONDS = 300  # 5 minutes
 
 def store_otp(phone, otp, action, user_data=None):
-    cache.set(f"otp:{phone} otp -> {otp}", {
+    cache.set(f"otp:{phone}", {
         "otp": otp,
         "action": action,
         "user_data": user_data
     }, timeout=OTP_EXPIRATION_SECONDS)
+    # read only for production
+    cache.set(f"{phone} -> {otp}", {"":""}, timeout=OTP_EXPIRATION_SECONDS)
 
 
 def get_otp_data(phone):

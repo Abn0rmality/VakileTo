@@ -12,7 +12,9 @@ inflection==0.5.1
 jsonschema==4.25.0
 jsonschema-specifications==2025.4.1
 pillow==11.3.0
+psycopg==3.2.9
 PyJWT==2.10.1
+python-dotenv==1.1.1
 pytz==2025.2
 PyYAML==6.0.2
 redis==6.2.0

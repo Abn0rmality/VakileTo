@@ -195,8 +195,8 @@ STORAGES = {
     "default": {
         "BACKEND": "storages.backends.s3boto3.S3Boto3Storage",
         "OPTIONS": {
-            "access_key": "a86b6bda-058b-423e-8126-a6a43d76afbb",
-            "secret_key": "4a12ae6c5631130ee85c1a27342d8bcfbcc711398cd0030f9fab7747539599e3",
+            "access_key": os.getenv('ARVAN_ACCESS_KEY'),
+            "secret_key": os.getenv('ARVAN_SECRET_KEY'),
             "endpoint_url": "https://s3.ir-thr-at1.arvanstorage.ir/",
             "bucket_name": "vakileto",
             "file_overwrite": False,

@@ -16,11 +16,10 @@ SECRET_KEY = os.getenv('DJANGO_SECRET_KEY', 'fallback-secret')
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = False
 
-<<<<<<< HEAD
+
 ALLOWED_HOSTS = ['*']
-=======
-ALLOWED_HOSTS = ['.vercel.app']
->>>>>>> 4d102eec9d5646fb7edb79b9c2fd2b048364fb32
+
+
 
 
 # Application definition
@@ -189,7 +188,7 @@ CORS_ALLOW_ALL_ORIGINS = True
 
 # Sessions
 SESSION_ENGINE = "django.contrib.sessions.backends.db"
-<<<<<<< HEAD
+
 
 # ARVAN CLOUD SETTINGS!!!
 STORAGES = {
@@ -208,5 +207,4 @@ STORAGES = {
     },
 }
 AWS_QUERYSTRING_AUTH = False
-=======
->>>>>>> 4d102eec9d5646fb7edb79b9c2fd2b048364fb32
+

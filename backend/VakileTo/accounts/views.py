@@ -175,6 +175,7 @@ class MyProfileView(RetrieveUpdateAPIView):
     - `patch`: Partially update the current user's profile.
     """
     permission_classes = [IsAuthenticated]
+    serializer_class = LawyerProfileSerializer
 
     
     def get_object(self):

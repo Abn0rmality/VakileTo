@@ -32,7 +32,7 @@ class UserRegisterView(APIView):
             otp = str(random.randint(100000, 999999))
             store_otp(phone, otp, "register", serializer.validated_data)
             print(f"[DEBUG] OTP for {phone}: {otp}")
-            return Response({"detail": "OTP sent successfully."}, status=201)
+            return Response({"detail": f"OTP sent successfully. {otp}"}, status=201)
         return Response(serializer.errors, status=400)
 
 
@@ -54,7 +54,7 @@ class LoginView(APIView):
         otp = str(random.randint(100000, 999999))
         store_otp(phone, otp, "login")
         print(f"[DEBUG] OTP for {phone}: {otp}")
-        return Response({"detail": "OTP sent successfully."}, status=200)
+        return Response({"detail": f"OTP sent successfully.{otp}"}, status=200)
 
 
 

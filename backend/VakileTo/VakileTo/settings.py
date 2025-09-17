@@ -152,7 +152,7 @@ SESSION_COOKIE_AGE = 360
 CACHES = {
     "default": {
         "BACKEND": "django_redis.cache.RedisCache",
-        "LOCATION": "redis://default:fVujJx250911wr08qNtq8pK9vZKDf1sz@redis-16030.c250.eu-central-1-1.ec2.redns.redis-cloud.com:16030",
+        "LOCATION": "redis://default:H5GexNQx5w4HbQxOSwJekDka2zbSpRNh@redis-11679.c60.us-west-1-2.ec2.redns.redis-cloud.com:11679",
         "OPTIONS": {
             "CLIENT_CLASS": "django_redis.client.DefaultClient",
         }

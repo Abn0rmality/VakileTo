@@ -14,10 +14,6 @@ class UserRegisterSerializer(serializers.ModelSerializer):
         model = User
         fields = ("phone_num", "first_name", "last_name", "national_code", "is_lawyer")
 
-    def validate_phone_num(self, value):
-        if not len(value) != 11:
-            raise serializers.ValidationError("Please enter a valid phone number")
-        return value
 
     def validate_national_code(self, value):
         if not re.match(r'^\d{10}$', value):

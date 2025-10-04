@@ -15,8 +15,7 @@ class UserRegisterSerializer(serializers.ModelSerializer):
         fields = ("phone_num", "first_name", "last_name", "national_code", "is_lawyer")
 
     def validate_phone_num(self, value):
-        regex = "(0|\+98)?([ ]|-|[()]){0,2}9[1|2|3|4]([ ]|-|[()]){0,2}(?:[0-9]([ ]|-|[()]){0,2}){8}"
-        if not re.match(regex, value) or len(value) != 11:
+        if not len(value) != 11:
             raise serializers.ValidationError("Please enter a valid phone number")
         return value
 

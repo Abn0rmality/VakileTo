@@ -5,14 +5,13 @@ from utils.permissions import HasOTPData, IsNotAuthenticated
 from utils.paginations import LawyerProfilePagination
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework import status
-from .serializers import UserRegisterSerializer, ClientProfileSerializer, LawyerProfileSerializer, LawyerPublicSerializer, LawyerDetailedSerializer
+from .serializers import UserRegisterSerializer, ClientProfileSerializer, LawyerProfileSerializer, \
+    LawyerPublicSerializer, LawyerDetailedSerializer
 from utils.helpers import store_otp, delete_otp, get_otp_data
 from accounts.models import User, LawyerProfile, FieldCategory
 from django.db.models import Q
 import random
 from django.shortcuts import get_object_or_404
-
-
 
 
 class UserRegisterView(APIView):
@@ -26,7 +25,7 @@ class UserRegisterView(APIView):
 
     def post(self, request):
         print(request.user.is_authenticated)
-        serializer = self.serializer_class(data=request.POST)
+        serializer = self.serializer_class(data=request.data)
         if serializer.is_valid():
             phone = serializer.validated_data["phone_num"]
             otp = str(random.randint(100000, 999999))
@@ -34,7 +33,6 @@ class UserRegisterView(APIView):
             print(f"[DEBUG] OTP for {phone}: {otp}")
             return Response({"detail": f"OTP sent successfully. {otp}"}, status=201)
         return Response(serializer.errors, status=400)
-
 
 
 class LoginView(APIView):
@@ -55,7 +53,6 @@ class LoginView(APIView):
         store_otp(phone, otp, "login")
         print(f"[DEBUG] OTP for {phone}: {otp}")
         return Response({"detail": f"OTP sent successfully.{otp}"}, status=200)
-
 
 
 class OtpConfirmView(APIView):
@@ -100,8 +97,6 @@ class OtpConfirmView(APIView):
             "access": str(refresh.access_token),
             "refresh": str(refresh),
         }, status=200)
-
-
 
 
 class LawyerProfileListView(ListAPIView):
@@ -166,7 +161,6 @@ class LawyerProfileDetailView(RetrieveAPIView):
     lookup_field = "id"
 
 
-
 class MyProfileView(RetrieveUpdateAPIView):
     """
     MyProfileView allows the logged-in user to view or edit their own profile.
@@ -177,7 +171,6 @@ class MyProfileView(RetrieveUpdateAPIView):
     permission_classes = [IsAuthenticated]
     serializer_class = LawyerProfileSerializer
 
-    
     def get_object(self):
         user = self.request.user
         return user.lawyer_profile if user.is_lawyer else user.client_profile

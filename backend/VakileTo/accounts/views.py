@@ -17,8 +17,21 @@ from django.shortcuts import get_object_or_404
 class UserRegisterView(APIView):
     """
     UserRegisterView handles the initial step of user registration.
-    This class contains the following methods:
-    - `post`: Validates user data, stores it in session, and sends an OTP for phone verification.
+
+    - `POST`:
+        Starts registration by validating user data with `UserRegisterSerializer`,
+        temporarily storing it, and sending an OTP for phone verification.
+
+        **Body parameters (JSON)** – all validated by `UserRegisterSerializer`:
+        - `phone_num` (string): User phone number in the expected format (used as login identifier).
+        - `first_name` (string): User first name.
+        - `last_name` (string): User last name.
+        - `national_code` (string, 10 digits): Must match the pattern `^\d{10}$`, otherwise a validation error is raised.
+        - `is_lawyer` (boolean): Indicates whether the registering user is a lawyer (`true`) or a client (`false`).
+
+        **Responses**:
+        - `201`: `{"detail": "OTP sent successfully. <otp>"}` when data is valid and OTP is generated.
+        - `400`: Validation errors from `UserRegisterSerializer`.
     """
     serializer_class = UserRegisterSerializer
     permission_classes = (IsNotAuthenticated,)
@@ -38,8 +51,18 @@ class UserRegisterView(APIView):
 class LoginView(APIView):
     """
     LoginView handles the start of the login process using a phone number.
-    This class contains the following methods:
-    - `post`: Sends an OTP to the phone number for login verification.
+
+    - `POST`:
+        Sends an OTP to the given phone number for login verification.
+
+        **Body parameters (JSON)**:
+        - `phone_num` (string, required): Phone number of an existing `User`. If no user
+          exists with this phone, a `404` is returned.
+
+        **Responses**:
+        - `200`: `{"detail": "OTP sent successfully.<otp>"}` when the OTP is generated.
+        - `400`: `{"detail": "Phone number is required."}` if `phone_num` is missing.
+        - `404`: If a user with the supplied `phone_num` does not exist.
     """
     permission_classes = (IsNotAuthenticated,)
 
@@ -58,8 +81,35 @@ class LoginView(APIView):
 class OtpConfirmView(APIView):
     """
     OtpConfirmView finalizes either user registration or login using OTP.
-    This class contains the following methods:
-    - `post`: Validates OTP and either creates a new user or returns access tokens.
+
+    - `POST`:
+        Validates the OTP previously sent for either registration or login and, on success,
+        returns JWT tokens.
+
+        **Body parameters (JSON)**:
+        - `phone_num` (string, required): Phone number used during the original OTP request.
+        - `code` (string / integer, required): The 6‑digit OTP code received by the user.
+
+        **Behavior**:
+        - If the stored OTP action is `"register"`:
+            - Uses the previously stored `UserRegisterSerializer`-validated data:
+                - `phone_num` (string)
+                - `first_name` (string)
+                - `last_name` (string)
+                - `national_code` (string, 10 digits)
+                - `is_lawyer` (boolean)
+            - Creates either:
+                - `User.objects.create_lawyer(**user_data)` when `is_lawyer` is `True`, or
+                - `User.objects.create_user(**user_data)` otherwise.
+        - If the stored OTP action is `"login"`:
+            - Retrieves an existing `User` by `phone_num`.
+
+        **Responses**:
+        - `200`: On success, returns `{"access": "<access_token>", "refresh": "<refresh_token>"}`.
+        - `400`:
+            - `{"detail": "OTP expired or not found."}` when there is no OTP for the phone.
+            - `{"detail": "Incorrect OTP."}` when `code` does not match.
+            - `{"detail": "Invalid OTP action."}` for unexpected OTP metadata.
     """
 
     def post(self, request):
@@ -102,12 +152,28 @@ class OtpConfirmView(APIView):
 class LawyerProfileListView(ListAPIView):
     """
     LawyerProfileListView lists all public lawyer profiles with search & filter options.
-    - `county`: filter by county name (partial match)
-    - `province`: filter by province name (partial match)
-    - `field`: filter by field name (partial match)
-    - `name`: filter by lawyer first or last name
-    - `experience`: range filter like "0-1", "2-5"
-    - `sort`: set to 'rating' to sort by average rating descending
+
+    - `GET`:
+        Returns a paginated list of lawyer profiles, serialized with `LawyerPublicSerializer`.
+        Supports multiple search and filter query parameters.
+
+        **Query parameters (URL query string)**:
+        - `county` (string, optional): Case-insensitive partial match on `LawyerProfile.county.name`.
+        - `province` (string, optional): Case-insensitive partial match on
+          `LawyerProfile.county.province.name`.
+        - `field` (string, optional): Case-insensitive partial match on related
+          `FieldCategory.name` (`LawyerProfile.fields` many‑to‑many).
+        - `name` (string, optional): Case-insensitive partial match on the linked `User`’s
+          `first_name` or `last_name`.
+        - `experience` (string, optional): Range filter in the form `"min-max"` (e.g. `"0-1"`,
+          `"2-5"`). Filters `years_of_experience` to be `>= min` and `< max`. Invalid formats
+          are ignored and no experience filter is applied.
+        - `sort` (string, optional): When set to `"rating"`, orders results by
+          `average_rating` in descending order. Any other value leaves the default ordering.
+
+        **Pagination**:
+        - Uses `LawyerProfilePagination`. The exact page/query parameter names depend on that
+          class (typically `page`, `page_size`, etc.).
     """
     serializer_class = LawyerPublicSerializer
     pagination_class = LawyerProfilePagination
@@ -153,8 +219,18 @@ class LawyerProfileListView(ListAPIView):
 class LawyerProfileDetailView(RetrieveAPIView):
     """
     LawyerProfileDetailView returns the public details of a specific lawyer.
-    This class contains the following methods:
-    - `get`: Retrieve a single lawyer profile using its ID.
+
+    - `GET`:
+        Retrieve a single lawyer profile using its ID and serialize it with
+        `LawyerDetailedSerializer`.
+
+        **Path parameter**:
+        - `id` (integer): The primary key of the `LawyerProfile` instance to retrieve.
+
+        **Responses**:
+        - `200`: Returns a serialized `LawyerProfile` including read‑only fields such as
+          `projects`, `ratings`, `average_rating`, etc.
+        - `404`: If no profile exists with the given `id`.
     """
     queryset = LawyerProfile.objects.all()
     serializer_class = LawyerDetailedSerializer
@@ -164,9 +240,48 @@ class LawyerProfileDetailView(RetrieveAPIView):
 class MyProfileView(RetrieveUpdateAPIView):
     """
     MyProfileView allows the logged-in user to view or edit their own profile.
-    This class contains the following methods:
-    - `get`: Retrieve the current user's profile (lawyer or client).
-    - `patch`: Partially update the current user's profile.
+
+    - `GET`:
+        Retrieve the current authenticated user’s profile (lawyer or client).
+        - If `request.user.is_lawyer` is `True`, returns a `LawyerProfile` serialized using
+          `LawyerProfileSerializer`.
+        - Otherwise, returns a `ClientProfile` serialized using `ClientProfileSerializer`.
+
+    - `PATCH`:
+        Partially update the current user’s profile. The accepted fields differ depending on
+        whether the user is a lawyer or a client.
+
+        **Common nested `user` fields (through `BaseProfileSerializer.user` source)**:
+        - `email` (string, optional): `user.email`.
+        - `phone_num` (string, optional): `user.phone_num`.
+        - `first_name` (string, optional): `user.first_name`.
+        - `last_name` (string, optional): `user.last_name`.
+        - `gender` (string/choice, optional): `user.gender` – one of `GenderChoices`.
+        - `birth_date` (date, optional – ISO 8601 `YYYY-MM-DD`): `user.birth_date`.
+        - `is_lawyer` (boolean, optional): `user.is_lawyer` (usually not changed after creation).
+        - `national_code` is **read-only** and cannot be changed.
+
+        **For lawyers (`LawyerProfileSerializer`) additional fields**:
+        - `years_of_experience` (integer, optional).
+        - `county` (integer, optional): Primary key of an `iranian_cities.County`.
+        - `picture` (file / URL depending on configuration, optional).
+        - `verified` (boolean, read-only): Cannot be set by the user.
+        - `license_number` (string, optional).
+        - `availability_note` (string, optional).
+        - `bio` (string, optional).
+        - `fields` (array of integers, optional): List of `FieldCategory` primary keys to set as
+          the lawyer’s practice fields. This list fully replaces the existing relations.
+        - `average_rating`, `projects`, `ratings`, `created_at` are **read-only**.
+
+        **For clients (`ClientProfileSerializer`) additional fields**:
+        - `county` (integer, optional): Primary key of an `iranian_cities.County`.
+        - `bio` (string, optional).
+        - `created_at` is **read-only**.
+
+        **Responses**:
+        - `200`: Returns the updated profile data.
+        - `400`: When provided data fails serializer validation.
+        - `401`: When the request is unauthenticated (requires valid JWT access token).
     """
     permission_classes = [IsAuthenticated]
     serializer_class = LawyerProfileSerializer

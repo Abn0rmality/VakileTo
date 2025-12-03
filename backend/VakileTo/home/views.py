@@ -19,8 +19,33 @@ from iranian_cities.models import Province
 
 class TicketCreateView(CreateAPIView):
     """
-        Creates a new ticket between a client and a lawyer.
-        Client and lawyer IDs are extracted from the authenticated user session.
+    Creates a new ticket between a client and a lawyer.
+
+    - `POST`:
+        Creates a `Ticket` using `TicketSerializer`. The `client` and `lawyer` are injected
+        from the authenticated user context/permissions, not from the request body.
+
+        **Body parameters (JSON)**:
+        - No direct fields are required in the body for creation. Any provided `client`,
+          `lawyer`, or `expires_at` values in the request body are ignored/overwritten:
+            - `client`: Set internally to `request.client_profile.id`.
+            - `lawyer`: Set internally to `request.lawyer_profile.id`.
+            - `expires_at`: Explicitly removed before validation.
+
+        **Ticket fields (from `TicketSerializer`)**:
+        - `id` (integer, read-only)
+        - `client` (relation, read-only here; set from authenticated client profile)
+        - `lawyer` (relation, read-only here; set from matched lawyer profile)
+        - `status` (string, read-only)
+        - `phase` (string, read-only)
+        - `accepted_by_lawyer` (boolean, read-only)
+        - `created_at` (datetime, read-only)
+        - `expires_at` (datetime, read-only)
+
+        **Responses**:
+        - `201`: Returns the created `Ticket` serialized by `TicketSerializer`.
+        - `400`: Serializer validation errors.
+        - `401`: When the user is not authenticated or lacks `CanCreateTicketPermission`.
     """
     serializer_class = TicketSerializer
     permission_classes = [IsAuthenticated, CanCreateTicketPermission]
@@ -40,6 +65,21 @@ class TicketCreateView(CreateAPIView):
 class ArticleListView(ListAPIView):
     """
     Returns a list of all articles.
+
+    - `GET`:
+        Lists all `Article` instances serialized by `ArticleSerializer`.
+
+        **Query parameters**:
+        - No additional query parameters are required or used by this endpoint.
+
+        **Response**:
+        - `200`: An array of article objects with fields:
+            - `id` (integer)
+            - `title` (string)
+            - `body` (string)
+            - `author` (string, from `Article.__str__`)
+            - `created_at` (datetime)
+            - `updated_at` (datetime)
     """
     queryset = Article.objects.all()
     serializer_class = ArticleSerializer
@@ -49,6 +89,16 @@ class ArticleListView(ListAPIView):
 class ArticleDetailView(RetrieveAPIView):
     """
     Retrieve the detail of a single article by its ID.
+
+    - `GET`:
+        Returns a single `Article` serialized with `ArticleSerializer`.
+
+        **Path parameter**:
+        - `pk` (integer): Primary key of the `Article` to retrieve.
+
+        **Response**:
+        - `200`: Article detail object (`id`, `title`, `body`, `author`, `created_at`, `updated_at`).
+        - `404`: When no article is found with the given `pk`.
     """
     queryset = Article.objects.all()
     serializer_class = ArticleSerializer
@@ -59,7 +109,26 @@ class ArticleDetailView(RetrieveAPIView):
 
 class MyTicketsView(ListAPIView):
     """
-        Returns the authenticated user's tickets (either as a client or a lawyer).
+    Returns the authenticated user's tickets (either as a client or a lawyer).
+
+    - `GET`:
+        Returns a list of tickets for the current authenticated user, serialized with
+        `TicketListSerializer`.
+
+        **Behavior**:
+        - If the user has a `client_profile`, returns tickets where `Ticket.client == client_profile`.
+        - Else if the user has a `lawyer_profile`, returns tickets where `Ticket.lawyer == lawyer_profile`.
+        - Otherwise, returns an empty list.
+
+        **Ticket data in response** (read-only, via `TicketListSerializer`):
+        - `id` (integer)
+        - `client` (string representation of the client)
+        - `lawyer` (string representation of the lawyer)
+        - `status` (string)
+        - `phase` (string)
+        - `accepted_by_lawyer` (boolean)
+        - `created_at` (datetime)
+        - `expires_at` (datetime)
     """
     serializer_class = TicketListSerializer
     permission_classes = [IsAuthenticated]
@@ -81,11 +150,61 @@ class MyTicketsView(ListAPIView):
 
 class TicketMessageView(APIView):
     """
-      Handles sending and retrieving messages within a ticket thread.
+    Handles sending and retrieving messages within a ticket thread.
 
-      - GET: Returns all messages and attachments for a ticket.
-      - POST: Sends a message or uploads a file (based on phase & permissions).
-      - DELETE: Deletes the ticket (only lawyer allowed).
+    - `GET`:
+        Returns all messages and attachments for a ticket.
+        **Path parameter**:
+        - `ticket_id` (integer): ID of the `Ticket` whose conversation should be retrieved.
+
+        **Response**:
+        - `200`: A list/structure of messages and attachments as produced by `redis_messenger.get_results`.
+
+    - `POST`:
+        Sends a text message and/or uploads a file, depending on the ticket phase and permissions.
+
+        **Path parameter**:
+        - `ticket_id` (integer, required): ID of the `Ticket` to send a message to.
+
+        **Body / form-data parameters**:
+        - `text` (string, optional): Message text content.
+        - `file` (file, optional, from `request.FILES`): File attachment.
+
+        **Phase-specific behavior**:
+        - `FREE_CHAT`:
+            - Only one message per user is allowed (enforced via `redis_messenger.has_user_sent_message`).
+            - File uploads (`file`) are **not allowed**.
+        - `LEGAL_ADVICE`:
+            - File uploads (`file`) are **not allowed**.
+        - `DOCUMENT_REVIEW`:
+            - If `file` is provided and the sender is **not** a lawyer:
+                - The client can upload files, subject to `redis_messenger.check_attachment_limit`.
+                - On success, a `TicketAttachment` is created.
+            - If `file` is provided and the sender **is** a lawyer:
+                - Request is rejected: `"Only the client can upload files in this phase."`.
+
+        **Additional behavior**:
+        - If a lawyer sends the first text message, `notify_client_if_first_lawyer_reply` is triggered.
+
+        **Responses**:
+        - `201`: `{"detail": "Message sent successfully."}` on success.
+        - `400`:
+            - `{"detail": "Message text or file is required."}` when both `text` and `file` are missing.
+            - Any error message raised from `redis_messenger.check_attachment_limit`.
+        - `403`:
+            - When the user violates phase-specific rules (e.g., second message in `FREE_CHAT`,
+              or unauthorized file upload).
+        - `410`: `{"detail": "This ticket has expired."}` when `ticket.is_active()` is `False`.
+
+    - `DELETE`:
+        Deletes the ticket and all related cached data. Only the assigned lawyer can perform this.
+
+        **Path parameter**:
+        - `ticket_id` (integer, required): ID of the ticket to delete.
+
+        **Responses**:
+        - `204`: `{"detail": "Ticket and related data have been deleted."}` on success.
+        - `403`: When the requesting user is not the ticket’s lawyer.
     """
     permission_classes = [IsAuthenticated, IsTicketParticipant, AcceptedByLawyerPermission]
     serializer_class = TicketSerializer
@@ -167,7 +286,33 @@ class TicketMessageView(APIView):
 class AdvanceTicketPhaseView(APIView):
     """
     Allows the assigned client to advance the ticket to the next phase by paying:
-    Free Chat → Legal Advice → Document Review. Requires mocked payment flags.
+    `FREE_CHAT` → `LEGAL_ADVICE` → `DOCUMENT_REVIEW`. Requires mocked payment flags.
+
+    - `POST`:
+        Advances the ticket phase and marks the corresponding payment flag as `True`.
+
+        **Path parameter**:
+        - `ticket_id` (integer, required): ID of the `Ticket` to advance.
+
+        **Body parameters**:
+        - No body fields are required; advancing is fully controlled by server-side logic
+          and ticket state.
+
+        **Behavior**:
+        - Only the assigned client (`ticket.client`) can advance the phase.
+        - If `ticket.phase == "FREE_CHAT"`:
+            - If `ticket.paid_for_advice` is already `True`, returns an error.
+            - Otherwise sets `paid_for_advice = True` and `phase = "LEGAL_ADVICE"`.
+        - If `ticket.phase == "LEGAL_ADVICE"`:
+            - If `ticket.paid_for_document` is already `True`, returns an error.
+            - Otherwise sets `paid_for_document = True` and `phase = "DOCUMENT_REVIEW"`.
+        - For any other phase (already at final phase), returns an error.
+
+        **Responses**:
+        - `200`: `{"detail": "Phase advanced to <PHASE>. Payment registered."}` on success.
+        - `400`: When the ticket is already at the final phase, or a duplicate payment attempt
+          is made.
+        - `403`: When the current user is not the assigned client.
     """
     permission_classes = [IsAuthenticated, AcceptedByLawyerPermission]
 
@@ -199,8 +344,38 @@ class AdvanceTicketPhaseView(APIView):
 
 class UpdateTicketStatusView(APIView):
     """
-        Allows the assigned lawyer to update the ticket status
-        (open, closed, expired, agreement).
+    Allows the assigned lawyer to update the ticket status (`open`, `closed`, `expired`, `agreement`).
+
+    - `POST`:
+        Updates the `Ticket.status` or closes & archives the ticket into a `Project`.
+
+        **Path parameter**:
+        - `ticket_id` (integer, required): ID of the `Ticket` whose status should be updated.
+
+        **Body parameters (JSON)**:
+        - `status` (string, required): New status value. Must be one of the valid choices
+          defined in `TicketStatusChoices` (e.g., `"open"`, `"closed"`, `"expired"`, `"agreement"`).
+
+        **Behavior**:
+        - Only the assigned lawyer (`ticket.lawyer`) can change the status.
+        - If `status == "closed"`:
+            - When `ticket.phase != "FREE_CHAT"`:
+                - Creates a `Project` with:
+                    - `client` (Ticket.client)
+                    - `lawyer` (Ticket.lawyer)
+                    - `closed_phase` (ticket.phase, exposed as human-readable via
+                      `ProjectListSerializer` later)
+                    - `ticket_id` (ticket.id)
+            - Deletes the ticket.
+        - For any other valid status:
+            - Simply updates `ticket.status` and saves.
+
+        **Responses**:
+        - `200`: `{"detail": "Ticket status updated to <status>."}` for non-closed statuses.
+        - `200`: `{"detail": "Ticket closed and archived into a project."}` when closed and
+          archived.
+        - `400`: `{"detail": "Invalid status."}` when `status` is not allowed.
+        - `403`: When the current user is not the assigned lawyer.
     """
     permission_classes = [IsAuthenticated, AcceptedByLawyerPermission]
 
@@ -235,8 +410,24 @@ class UpdateTicketStatusView(APIView):
 
 class StateCityGroupedView(APIView):
     """
-    Returns a dictionary where keys are state names and values are lists of their cities.
-    Data is cached permanently after the first request.
+    Returns a list of provinces, each with its counties; cached permanently after first request.
+
+    - `GET`:
+        Fetches, serializes, and caches provinces with their counties using
+        `ProvinceWithCountiesSerializer`.
+
+        **Query parameters**:
+        - None. This endpoint always returns all provinces with their counties.
+
+        **Response shape** (list of objects):
+        - `id` (integer): Province ID.
+        - `name` (string): Province name.
+        - `counties` (array):
+            - Each county object has:
+                - `id` (integer)
+                - `name` (string)
+                - `province` (integer or nested depending on `CountySerializer` config; here it is
+                  the primary key reference).
     """
     CACHE_KEY = "state_city_grouped"
     serializer_class = ProvinceWithCountiesSerializer
@@ -254,7 +445,18 @@ class StateCityGroupedView(APIView):
 
 class FieldGroupedView(APIView):
     """
-    Returns a dictionary of all available fields.
+    Returns a list of all available legal fields.
+
+    - `GET`:
+        Fetches and (optionally) caches all `FieldCategory` entries using `FieldCategorySerializer`.
+
+        **Query parameters**:
+        - None. This endpoint always returns all field categories.
+
+        **Response shape** (list of objects from `FieldCategorySerializer`):
+        - `id` (integer)
+        - `name` (string)
+        - `description` (string or `null`)
     """
     CACHE_KEY = "field_grouped"
 
@@ -270,6 +472,31 @@ class FieldGroupedView(APIView):
 
 
 class CreateRatingView(APIView):
+    """
+    Creates a rating for a finished project by the associated client.
+
+    - `POST`:
+        Allows the client who owns a `Project` to submit a single rating using
+        `RatingCreateSerializer`.
+
+        **Path parameter**:
+        - `project_id` (integer, required): ID of the `Project` to rate.
+
+        **Body parameters (JSON)**:
+        - `score` (integer, required): Must be between 1 and 5 (validated in `validate_score`).
+        - `review` (string, optional): Text review content associated with the rating.
+
+        **Behavior**:
+        - Only the client associated with the project (`project.client.user`) can rate it.
+        - Ensures only one `Rating` per project.
+
+        **Responses**:
+        - `201`: Returns the created rating data (`score`, `review`) on success.
+        - `400`:
+            - When a rating already exists for the project.
+            - When validation fails (e.g., `score` out of range).
+        - `403`: When the authenticated user is not the client of the project.
+    """
     permission_classes = [IsAuthenticated]
 
     def post(self, request, project_id):
@@ -293,8 +520,28 @@ class CreateRatingView(APIView):
 
 class ProjectListView(APIView):
     """
-    Returns a list of projects for the authenticated user,
-    either as a client or a lawyer.
+    Returns a list of projects for the authenticated user, either as a client or a lawyer.
+
+    - `GET`:
+        Lists `Project` instances associated with the current user and serializes them with
+        `ProjectListSerializer`.
+
+        **Behavior**:
+        - If the user has a `client_profile`, returns projects where `Project.client == client_profile`.
+        - Else if the user has a `lawyer_profile`, returns projects where `Project.lawyer == lawyer_profile`.
+        - Otherwise, returns an error indicating no associated role.
+
+        **Response data** (`ProjectListSerializer`):
+        - `id` (integer)
+        - `lawyer` (string representation)
+        - `client` (string representation)
+        - `closed_phase` (string): Human-readable label for the phase at which the ticket was closed.
+        - `created_at` (datetime)
+
+        **Responses**:
+        - `200`: List of projects for the current user.
+        - `400`: `{"detail": "User profile not associated with a role."}` when the user has
+          neither client nor lawyer profile.
     """
     permission_classes = [IsAuthenticated]
 

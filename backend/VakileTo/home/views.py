@@ -26,11 +26,7 @@ class TicketCreateView(CreateAPIView):
         from the authenticated user context/permissions, not from the request body.
 
         **Body parameters (JSON)**:
-        - No direct fields are required in the body for creation. Any provided `client`,
-          `lawyer`, or `expires_at` values in the request body are ignored/overwritten:
-            - `client`: Set internally to `request.client_profile.id`.
-            - `lawyer`: Set internally to `request.lawyer_profile.id`.
-            - `expires_at`: Explicitly removed before validation.
+        - id -> lawyer's id
 
         **Ticket fields (from `TicketSerializer`)**:
         - `id` (integer, read-only)

@@ -1,17 +1,32 @@
-from rest_framework.views import Response, APIView
-from rest_framework.generics import RetrieveUpdateAPIView, RetrieveAPIView, ListAPIView
-from rest_framework.permissions import IsAuthenticated
-from utils.permissions import HasOTPData, IsNotAuthenticated
-from utils.paginations import LawyerProfilePagination
-from rest_framework_simplejwt.tokens import RefreshToken
-from rest_framework import status
-from .serializers import UserRegisterSerializer, ClientProfileSerializer, LawyerProfileSerializer, \
-    LawyerPublicSerializer, LawyerDetailedSerializer
-from utils.helpers import store_otp, delete_otp, get_otp_data
-from accounts.models import User, LawyerProfile, FieldCategory
-from django.db.models import Q
+import logging
 import random
+from django.db.models import Q
 from django.shortcuts import get_object_or_404
+from rest_framework import status
+from rest_framework.generics import (
+    ListAPIView,
+    RetrieveAPIView,
+    RetrieveUpdateAPIView,
+)
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+from rest_framework.throttling import ScopedRateThrottle
+from rest_framework.views import APIView
+from rest_framework_simplejwt.tokens import RefreshToken
+
+from accounts.models import FieldCategory, LawyerProfile, User
+from accounts.serializers import (
+    ClientProfileSerializer,
+    LawyerDetailedSerializer,
+    LawyerProfileSerializer,
+    LawyerPublicSerializer,
+    UserRegisterSerializer,
+)
+from utils.helpers import delete_otp, get_otp_data, store_otp
+from utils.paginations import LawyerProfilePagination
+from utils.permissions import IsNotAuthenticated
+
+logger = logging.getLogger(__name__)
 
 
 class UserRegisterView(APIView):
@@ -26,26 +41,34 @@ class UserRegisterView(APIView):
         - `phone_num` (string): User phone number in the expected format (used as login identifier).
         - `first_name` (string): User first name.
         - `last_name` (string): User last name.
-        - `national_code` (string, 10 digits): Must match the pattern `^\d{10}$`, otherwise a validation error is raised.
+        - `national_code` (string, 10 digits): Must match the pattern `^\\d{10}$`, otherwise a validation error is raised.
         - `is_lawyer` (boolean): Indicates whether the registering user is a lawyer (`true`) or a client (`false`).
 
         **Responses**:
-        - `201`: `{"detail": "OTP sent successfully. <otp>"}` when data is valid and OTP is generated.
-        - `400`: Validation errors from `UserRegisterSerializer`.
+        - `201`: `{"detail": "Verification code has been sent to your phone number.", "code": "<6-digit-otp>"}` when data is valid and OTP is generated.
+          **Note**: The OTP code is included in the response for development purposes (SMS system not yet implemented).
+        - `400`: Validation errors from `UserRegisterSerializer` with field-specific error messages.
+        - `429`: `{"detail": "Request was throttled. Expected available in X seconds."}` when rate limit is exceeded (5 requests per minute).
     """
     serializer_class = UserRegisterSerializer
     permission_classes = (IsNotAuthenticated,)
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = 'otp'
 
     def post(self, request):
-        print(request.user.is_authenticated)
         serializer = self.serializer_class(data=request.data)
         if serializer.is_valid():
             phone = serializer.validated_data["phone_num"]
             otp = str(random.randint(100000, 999999))
             store_otp(phone, otp, "register", serializer.validated_data)
-            print(f"[DEBUG] OTP for {phone}: {otp}")
-            return Response({"detail": f"OTP sent successfully. {otp}"}, status=201)
-        return Response(serializer.errors, status=400)
+            
+            logger.info(f"OTP generated for registration: phone={phone[:4]}****")
+            
+            return Response(
+                {"detail": "Verification code has been sent to your phone number.", "code":otp},
+                status=status.HTTP_201_CREATED
+            )
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
 
 class LoginView(APIView):
@@ -60,22 +83,34 @@ class LoginView(APIView):
           exists with this phone, a `404` is returned.
 
         **Responses**:
-        - `200`: `{"detail": "OTP sent successfully.<otp>"}` when the OTP is generated.
+        - `200`: `{"detail": "Verification code has been sent to your phone number.", "code": "<6-digit-otp>"}` when the OTP is generated.
+          **Note**: The OTP code is included in the response for development purposes (SMS system not yet implemented).
         - `400`: `{"detail": "Phone number is required."}` if `phone_num` is missing.
-        - `404`: If a user with the supplied `phone_num` does not exist.
+        - `404`: `{"detail": "User not found."}` if a user with the supplied `phone_num` does not exist.
+        - `429`: `{"detail": "Request was throttled. Expected available in X seconds."}` when rate limit is exceeded (5 requests per minute).
     """
     permission_classes = (IsNotAuthenticated,)
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = 'otp'
 
     def post(self, request):
         phone = request.data.get("phone_num")
         if not phone:
-            return Response({"detail": "Phone number is required."}, status=400)
+            return Response(
+                {"detail": "Phone number is required."},
+                status=status.HTTP_400_BAD_REQUEST
+            )
 
         user = get_object_or_404(User, phone_num=phone)
         otp = str(random.randint(100000, 999999))
         store_otp(phone, otp, "login")
-        print(f"[DEBUG] OTP for {phone}: {otp}")
-        return Response({"detail": f"OTP sent successfully.{otp}"}, status=200)
+        
+        logger.info(f"OTP generated for login: phone={phone[:4]}****, user_id={user.id}")
+        
+        return Response(
+            {"detail": "Verification code has been sent to your phone number.", "code":otp},
+            status=status.HTTP_200_OK
+        )
 
 
 class OtpConfirmView(APIView):
@@ -107,46 +142,83 @@ class OtpConfirmView(APIView):
         **Responses**:
         - `200`: On success, returns `{"access": "<access_token>", "refresh": "<refresh_token>"}`.
         - `400`:
-            - `{"detail": "OTP expired or not found."}` when there is no OTP for the phone.
-            - `{"detail": "Incorrect OTP."}` when `code` does not match.
-            - `{"detail": "Invalid OTP action."}` for unexpected OTP metadata.
+            - `{"detail": "Verification code has expired or is invalid. Please request a new code."}` when there is no OTP for the phone.
+            - `{"detail": "Invalid verification code. Please check and try again."}` when `code` does not match.
+            - `{"detail": "Invalid verification session. Please start the process again."}` for unexpected OTP metadata.
+        - `429`: `{"detail": "Request was throttled. Expected available in X seconds."}` when rate limit is exceeded (10 requests per minute).
     """
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = 'otp_confirm'
 
     def post(self, request):
         phone = request.data.get("phone_num")
-        code = str(request.data.get("code"))
+        code = str(request.data.get("code", "")).strip()
+
+        if not phone:
+            return Response(
+                {"detail": "Phone number is required."},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        if not code or len(code) != 6:
+            return Response(
+                {"detail": "Verification code must be 6 digits."},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
         otp_data = get_otp_data(phone)
 
         if not otp_data:
-            return Response({"detail": "OTP expired or not found."}, status=400)
-
-        print(code)
+            logger.warning(f"OTP validation failed: expired or not found for phone={phone[:4]}****")
+            return Response(
+                {"detail": "Verification code has expired or is invalid. Please request a new code."},
+                status=status.HTTP_400_BAD_REQUEST
+            )
 
         if code != otp_data["otp"]:
-            return Response({"detail": "Incorrect OTP."}, status=400)
+            logger.warning(f"OTP validation failed: incorrect code for phone={phone[:4]}****")
+            return Response(
+                {"detail": "Invalid verification code. Please check and try again."},
+                status=status.HTTP_400_BAD_REQUEST
+            )
 
         action = otp_data["action"]
 
-        if action == "register":
-            user_data = otp_data["user_data"]
-            if user_data["is_lawyer"]:
-                user = User.objects.create_lawyer(**user_data)
+        try:
+            if action == "register":
+                user_data = otp_data["user_data"]
+                if user_data["is_lawyer"]:
+                    user = User.objects.create_lawyer(**user_data)
+                    logger.info(f"New lawyer registered: user_id={user.id}, phone={phone[:4]}****")
+                else:
+                    user = User.objects.create_user(**user_data)
+                    logger.info(f"New client registered: user_id={user.id}, phone={phone[:4]}****")
+
+            elif action == "login":
+                user = get_object_or_404(User, phone_num=phone)
+                logger.info(f"User logged in: user_id={user.id}, phone={phone[:4]}****")
+
             else:
-                user = User.objects.create_user(**user_data)
+                logger.error(f"Invalid OTP action: {action} for phone={phone[:4]}****")
+                return Response(
+                    {"detail": "Invalid verification session. Please start the process again."},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
 
-        elif action == "login":
-            user = get_object_or_404(User, phone_num=phone)
+            refresh = RefreshToken.for_user(user)
+            delete_otp(phone)
 
-        else:
-            return Response({"detail": "Invalid OTP action."}, status=400)
+            return Response({
+                "access": str(refresh.access_token),
+                "refresh": str(refresh),
+            }, status=status.HTTP_200_OK)
 
-        refresh = RefreshToken.for_user(user)
-        delete_otp(phone)
-
-        return Response({
-            "access": str(refresh.access_token),
-            "refresh": str(refresh),
-        }, status=200)
+        except Exception as e:
+            logger.error(f"Error during OTP confirmation: {str(e)}, phone={phone[:4]}****")
+            return Response(
+                {"detail": "An error occurred during verification. Please try again."},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR
+            )
 
 
 class LawyerProfileListView(ListAPIView):
@@ -279,9 +351,9 @@ class MyProfileView(RetrieveUpdateAPIView):
         - `created_at` is **read-only**.
 
         **Responses**:
-        - `200`: Returns the updated profile data.
-        - `400`: When provided data fails serializer validation.
-        - `401`: When the request is unauthenticated (requires valid JWT access token).
+        - `200`: Returns the updated profile data on successful update, or current profile data on GET.
+        - `400`: `{"detail": "Validation error", "errors": {...}}` when provided data fails serializer validation.
+        - `401`: `{"detail": "Authentication credentials were not provided."}` when the request is unauthenticated.
     """
     permission_classes = [IsAuthenticated]
     serializer_class = LawyerProfileSerializer

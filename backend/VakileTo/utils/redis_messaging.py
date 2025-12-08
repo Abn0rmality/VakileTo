@@ -1,4 +1,5 @@
 import redis
+from VakileTo.settings import REDIS_URL
 import json
 from django.utils.timezone import now
 import pytz
@@ -7,7 +8,7 @@ from home.models import TicketAttachment
 from .helpers import SingletonClass
 
 
-redis_client = redis.Redis.from_url("redis://default:H5GexNQx5w4HbQxOSwJekDka2zbSpRNh@redis-11679.c60.us-west-1-2.ec2.redns.redis-cloud.com:11679")
+redis_client = redis.Redis.from_url(REDIS_URL)
 
 
 class RedisTicketMessenger(metaclass=SingletonClass):
